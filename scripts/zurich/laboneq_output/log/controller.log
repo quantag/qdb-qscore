@@ -1,0 +1,138 @@
+2024.04.16 14:02:08.602 | laboneq.laboneq_logging                       | INFO   Logging initialized from [Default inline config in laboneq.laboneq_logging] logdir is /home/admin/work/zurich/laboneq_output/log
+2024.04.16 14:02:08.612 | laboneq.controller.controller                 | INFO   VERSION: laboneq 2.27.1
+2024.04.16 14:02:08.615 | laboneq.controller.devices.device_collection  | INFO   Connecting to data server at localhost:8004
+2024.04.16 14:02:08.616 | laboneq.controller.communication              | INFO   Connected to Zurich Instruments LabOne Data Server version 24.01 at localhost:8004
+2024.04.16 14:02:08.634 | laboneq.controller.devices.device_collection  | INFO   Configuring the device setup
+2024.04.16 14:02:08.647 | laboneq.controller.devices.device_collection  | INFO   The device setup is configured
+2024.04.16 14:02:08.673 | laboneq.compiler.workflow.compiler            | INFO   Starting LabOne Q Compiler run...
+2024.04.16 14:02:08.679 | laboneq.compiler.workflow.realtime_compiler   | INFO   Schedule completed. [0.001 s]
+2024.04.16 14:02:08.710 | laboneq.compiler.workflow.realtime_compiler   | INFO   Code generation completed for all AWGs. [0.030 s]
+2024.04.16 14:02:08.710 | laboneq.compiler.workflow.neartime_execution  | INFO   Completed compilation step 1 of 1. [0.032 s]
+2024.04.16 14:02:08.722 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.04.16 14:02:08.723 | laboneq.compiler.workflow.reporter            | INFO     Device    AWG   SeqC LOC   CT entries   Waveforms   Samples  
+2024.04.16 14:02:08.723 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.04.16 14:02:08.723 | laboneq.compiler.workflow.reporter            | INFO     hdawg_0     0          4            1           0         0  
+2024.04.16 14:02:08.723 | laboneq.compiler.workflow.reporter            | INFO     shfqa_0     0          3            0           0         0  
+2024.04.16 14:02:08.723 | laboneq.compiler.workflow.reporter            | INFO     shfsg_0     0          3            0           0         0  
+2024.04.16 14:02:08.723 | laboneq.compiler.workflow.reporter            | INFO     shfsg_0     1          3            0           0         0  
+2024.04.16 14:02:08.723 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.04.16 14:02:08.724 | laboneq.compiler.workflow.reporter            | INFO     TOTAL                 13            1                     0  
+2024.04.16 14:02:08.724 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.04.16 14:02:08.730 | laboneq.compiler.workflow.compiler            | INFO   Finished LabOne Q Compiler run.
+2024.04.16 14:02:08.761 | laboneq.controller.controller                 | INFO   Starting near-time execution...
+2024.04.16 14:02:08.841 | laboneq.controller.controller                 | INFO   Finished near-time execution.
+2024.04.26 14:49:15.083 | laboneq.laboneq_logging                       | INFO   Logging initialized from [Default inline config in laboneq.laboneq_logging] logdir is /home/admin/work/zurich/laboneq_output/log
+2024.04.26 14:49:15.088 | laboneq.controller.controller                 | INFO   VERSION: laboneq 2.27.1
+2024.04.26 14:49:15.090 | laboneq.controller.devices.device_collection  | INFO   Connecting to data server at localhost:8004
+2024.04.26 14:49:15.091 | laboneq.controller.communication              | INFO   Connected to Zurich Instruments LabOne Data Server version 24.01 at localhost:8004
+2024.04.26 14:49:15.101 | laboneq.controller.devices.device_collection  | INFO   Configuring the device setup
+2024.04.26 14:49:15.109 | laboneq.controller.devices.device_collection  | INFO   The device setup is configured
+2024.04.26 14:49:15.122 | laboneq.compiler.workflow.compiler            | INFO   Starting LabOne Q Compiler run...
+2024.04.26 14:49:15.127 | laboneq.compiler.workflow.realtime_compiler   | INFO   Schedule completed. [0.000 s]
+2024.04.26 14:49:15.148 | laboneq.compiler.workflow.realtime_compiler   | INFO   Code generation completed for all AWGs. [0.021 s]
+2024.04.26 14:49:15.148 | laboneq.compiler.workflow.neartime_execution  | INFO   Completed compilation step 1 of 1. [0.022 s]
+2024.04.26 14:49:15.154 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.04.26 14:49:15.154 | laboneq.compiler.workflow.reporter            | INFO     Device    AWG   SeqC LOC   CT entries   Waveforms   Samples  
+2024.04.26 14:49:15.154 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.04.26 14:49:15.154 | laboneq.compiler.workflow.reporter            | INFO     hdawg_0     0          4            1           0         0  
+2024.04.26 14:49:15.154 | laboneq.compiler.workflow.reporter            | INFO     shfqa_0     0          3            0           0         0  
+2024.04.26 14:49:15.154 | laboneq.compiler.workflow.reporter            | INFO     shfsg_0     0          3            0           0         0  
+2024.04.26 14:49:15.155 | laboneq.compiler.workflow.reporter            | INFO     shfsg_0     1          3            0           0         0  
+2024.04.26 14:49:15.155 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.04.26 14:49:15.155 | laboneq.compiler.workflow.reporter            | INFO     TOTAL                 13            1                     0  
+2024.04.26 14:49:15.155 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.04.26 14:49:15.157 | laboneq.compiler.workflow.compiler            | INFO   Finished LabOne Q Compiler run.
+2024.04.26 14:49:15.169 | laboneq.controller.controller                 | INFO   Starting near-time execution...
+2024.04.26 14:49:15.220 | laboneq.controller.controller                 | INFO   Finished near-time execution.
+2024.04.26 15:07:53.678 | laboneq.laboneq_logging                       | INFO   Logging initialized from [Default inline config in laboneq.laboneq_logging] logdir is /home/admin/work/zurich/laboneq_output/log
+2024.04.26 15:07:53.683 | laboneq.controller.controller                 | INFO   VERSION: laboneq 2.27.1
+2024.04.26 15:07:53.683 | laboneq.controller.devices.device_collection  | INFO   Connecting to data server at localhost:8004
+2024.04.26 15:07:53.684 | laboneq.controller.communication              | INFO   Connected to Zurich Instruments LabOne Data Server version 24.01 at localhost:8004
+2024.04.26 15:07:53.691 | laboneq.controller.devices.device_collection  | INFO   Configuring the device setup
+2024.04.26 15:07:53.699 | laboneq.controller.devices.device_collection  | INFO   The device setup is configured
+2024.04.26 15:07:53.711 | laboneq.compiler.workflow.compiler            | INFO   Starting LabOne Q Compiler run...
+2024.04.26 15:07:53.714 | laboneq.compiler.workflow.realtime_compiler   | INFO   Schedule completed. [0.000 s]
+2024.04.26 15:07:53.730 | laboneq.compiler.workflow.realtime_compiler   | INFO   Code generation completed for all AWGs. [0.016 s]
+2024.04.26 15:07:53.731 | laboneq.compiler.workflow.neartime_execution  | INFO   Completed compilation step 1 of 1. [0.017 s]
+2024.04.26 15:07:53.736 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.04.26 15:07:53.736 | laboneq.compiler.workflow.reporter            | INFO     Device    AWG   SeqC LOC   CT entries   Waveforms   Samples  
+2024.04.26 15:07:53.736 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.04.26 15:07:53.736 | laboneq.compiler.workflow.reporter            | INFO     hdawg_0     0          4            1           0         0  
+2024.04.26 15:07:53.736 | laboneq.compiler.workflow.reporter            | INFO     shfqa_0     0          3            0           0         0  
+2024.04.26 15:07:53.736 | laboneq.compiler.workflow.reporter            | INFO     shfsg_0     0          3            0           0         0  
+2024.04.26 15:07:53.736 | laboneq.compiler.workflow.reporter            | INFO     shfsg_0     1          3            0           0         0  
+2024.04.26 15:07:53.736 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.04.26 15:07:53.736 | laboneq.compiler.workflow.reporter            | INFO     TOTAL                 13            1                     0  
+2024.04.26 15:07:53.736 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.04.26 15:07:53.739 | laboneq.compiler.workflow.compiler            | INFO   Finished LabOne Q Compiler run.
+2024.04.26 15:07:53.748 | laboneq.controller.controller                 | INFO   Starting near-time execution...
+2024.04.26 15:07:53.762 | laboneq.controller.controller                 | INFO   Finished near-time execution.
+2024.05.03 12:04:34.358 | laboneq.laboneq_logging                       | INFO   Logging initialized from [Default inline config in laboneq.laboneq_logging] logdir is /home/admin/work/zurich/laboneq_output/log
+2024.05.03 12:04:34.364 | laboneq.controller.controller                 | INFO   VERSION: laboneq 2.27.1
+2024.05.03 12:04:34.367 | laboneq.controller.devices.device_collection  | INFO   Connecting to data server at localhost:8004
+2024.05.03 12:04:34.368 | laboneq.controller.communication              | INFO   Connected to Zurich Instruments LabOne Data Server version 24.01 at localhost:8004
+2024.05.03 12:04:34.380 | laboneq.controller.devices.device_collection  | INFO   Configuring the device setup
+2024.05.03 12:04:34.391 | laboneq.controller.devices.device_collection  | INFO   The device setup is configured
+2024.05.03 12:04:34.413 | laboneq.compiler.workflow.compiler            | INFO   Starting LabOne Q Compiler run...
+2024.05.03 12:04:34.423 | laboneq.compiler.workflow.realtime_compiler   | INFO   Schedule completed. [0.001 s]
+2024.05.03 12:04:34.447 | laboneq.compiler.workflow.realtime_compiler   | INFO   Code generation completed for all AWGs. [0.024 s]
+2024.05.03 12:04:34.448 | laboneq.compiler.workflow.neartime_execution  | INFO   Completed compilation step 1 of 1. [0.026 s]
+2024.05.03 12:04:34.455 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.05.03 12:04:34.455 | laboneq.compiler.workflow.reporter            | INFO     Device    AWG   SeqC LOC   CT entries   Waveforms   Samples  
+2024.05.03 12:04:34.455 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.05.03 12:04:34.455 | laboneq.compiler.workflow.reporter            | INFO     hdawg_0     0          4            1           0         0  
+2024.05.03 12:04:34.456 | laboneq.compiler.workflow.reporter            | INFO     shfqa_0     0          3            0           0         0  
+2024.05.03 12:04:34.456 | laboneq.compiler.workflow.reporter            | INFO     shfsg_0     0          3            0           0         0  
+2024.05.03 12:04:34.456 | laboneq.compiler.workflow.reporter            | INFO     shfsg_0     1          3            0           0         0  
+2024.05.03 12:04:34.456 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.05.03 12:04:34.456 | laboneq.compiler.workflow.reporter            | INFO     TOTAL                 13            1                     0  
+2024.05.03 12:04:34.456 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.05.03 12:04:34.459 | laboneq.compiler.workflow.compiler            | INFO   Finished LabOne Q Compiler run.
+2024.05.03 12:04:34.475 | laboneq.controller.controller                 | INFO   Starting near-time execution...
+2024.05.03 12:04:34.520 | laboneq.controller.controller                 | INFO   Finished near-time execution.
+2024.05.03 12:07:08.401 | laboneq.laboneq_logging                       | INFO   Logging initialized from [Default inline config in laboneq.laboneq_logging] logdir is /home/admin/work/zurich/laboneq_output/log
+2024.05.03 12:07:08.406 | laboneq.controller.controller                 | INFO   VERSION: laboneq 2.27.1
+2024.05.03 12:07:08.408 | laboneq.controller.devices.device_collection  | INFO   Connecting to data server at localhost:8004
+2024.05.03 12:07:08.408 | laboneq.controller.communication              | INFO   Connected to Zurich Instruments LabOne Data Server version 24.01 at localhost:8004
+2024.05.03 12:07:08.418 | laboneq.controller.devices.device_collection  | INFO   Configuring the device setup
+2024.05.03 12:07:08.426 | laboneq.controller.devices.device_collection  | INFO   The device setup is configured
+2024.05.03 12:07:08.597 | laboneq.compiler.workflow.compiler            | INFO   Starting LabOne Q Compiler run...
+2024.05.03 12:07:08.600 | laboneq.compiler.workflow.realtime_compiler   | INFO   Schedule completed. [0.000 s]
+2024.05.03 12:07:08.619 | laboneq.compiler.workflow.realtime_compiler   | INFO   Code generation completed for all AWGs. [0.018 s]
+2024.05.03 12:07:08.619 | laboneq.compiler.workflow.neartime_execution  | INFO   Completed compilation step 1 of 1. [0.019 s]
+2024.05.03 12:07:08.626 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.05.03 12:07:08.626 | laboneq.compiler.workflow.reporter            | INFO     Device    AWG   SeqC LOC   CT entries   Waveforms   Samples  
+2024.05.03 12:07:08.626 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.05.03 12:07:08.626 | laboneq.compiler.workflow.reporter            | INFO     hdawg_0     0          4            1           0         0  
+2024.05.03 12:07:08.626 | laboneq.compiler.workflow.reporter            | INFO     shfqa_0     0          3            0           0         0  
+2024.05.03 12:07:08.626 | laboneq.compiler.workflow.reporter            | INFO     shfsg_0     0          3            0           0         0  
+2024.05.03 12:07:08.626 | laboneq.compiler.workflow.reporter            | INFO     shfsg_0     1          3            0           0         0  
+2024.05.03 12:07:08.626 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.05.03 12:07:08.626 | laboneq.compiler.workflow.reporter            | INFO     TOTAL                 13            1                     0  
+2024.05.03 12:07:08.626 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.05.03 12:07:08.630 | laboneq.compiler.workflow.compiler            | INFO   Finished LabOne Q Compiler run.
+2024.05.03 12:07:08.642 | laboneq.controller.controller                 | INFO   Starting near-time execution...
+2024.05.03 12:07:08.660 | laboneq.controller.controller                 | INFO   Finished near-time execution.
+2024.05.03 12:10:23.290 | laboneq.laboneq_logging                       | INFO   Logging initialized from [Default inline config in laboneq.laboneq_logging] logdir is /home/admin/work/zurich/laboneq_output/log
+2024.05.03 12:10:23.295 | laboneq.controller.controller                 | INFO   VERSION: laboneq 2.27.1
+2024.05.03 12:10:23.296 | laboneq.controller.devices.device_collection  | INFO   Connecting to data server at localhost:8004
+2024.05.03 12:10:23.297 | laboneq.controller.communication              | INFO   Connected to Zurich Instruments LabOne Data Server version 24.01 at localhost:8004
+2024.05.03 12:10:23.307 | laboneq.controller.devices.device_collection  | INFO   Configuring the device setup
+2024.05.03 12:10:23.314 | laboneq.controller.devices.device_collection  | INFO   The device setup is configured
+2024.05.03 12:10:23.328 | laboneq.compiler.workflow.compiler            | INFO   Starting LabOne Q Compiler run...
+2024.05.03 12:10:23.332 | laboneq.compiler.workflow.realtime_compiler   | INFO   Schedule completed. [0.000 s]
+2024.05.03 12:10:23.351 | laboneq.compiler.workflow.realtime_compiler   | INFO   Code generation completed for all AWGs. [0.018 s]
+2024.05.03 12:10:23.351 | laboneq.compiler.workflow.neartime_execution  | INFO   Completed compilation step 1 of 1. [0.019 s]
+2024.05.03 12:10:23.358 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.05.03 12:10:23.358 | laboneq.compiler.workflow.reporter            | INFO     Device    AWG   SeqC LOC   CT entries   Waveforms   Samples  
+2024.05.03 12:10:23.358 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.05.03 12:10:23.358 | laboneq.compiler.workflow.reporter            | INFO     hdawg_0     0          4            1           0         0  
+2024.05.03 12:10:23.358 | laboneq.compiler.workflow.reporter            | INFO     shfqa_0     0          3            0           0         0  
+2024.05.03 12:10:23.358 | laboneq.compiler.workflow.reporter            | INFO     shfsg_0     0          3            0           0         0  
+2024.05.03 12:10:23.358 | laboneq.compiler.workflow.reporter            | INFO     shfsg_0     1          3            0           0         0  
+2024.05.03 12:10:23.358 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.05.03 12:10:23.358 | laboneq.compiler.workflow.reporter            | INFO     TOTAL                 13            1                     0  
+2024.05.03 12:10:23.359 | laboneq.compiler.workflow.reporter            | INFO    ───────────────────────────────────────────────────────────── 
+2024.05.03 12:10:23.361 | laboneq.compiler.workflow.compiler            | INFO   Finished LabOne Q Compiler run.
+2024.05.03 12:10:23.371 | laboneq.controller.controller                 | INFO   Starting near-time execution...
+2024.05.03 12:10:23.390 | laboneq.controller.controller                 | INFO   Finished near-time execution.

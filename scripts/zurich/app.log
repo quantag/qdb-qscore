@@ -1,0 +1,497 @@
+2024-04-14 23:39:32,616 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5801
+2024-04-14 23:39:32,616 - INFO - [33mPress CTRL+C to quit[0m
+2024-04-14 23:39:32,617 - INFO -  * Restarting with stat
+2024-04-14 23:39:35,233 - WARNING -  * Debugger is active!
+2024-04-14 23:39:35,234 - INFO -  * Debugger PIN: 139-029-037
+2024-04-14 23:39:37,725 - INFO - New request
+2024-04-14 23:39:37,726 - INFO - Incoming request: {'src': 'T1BFTlFBU00gMi4wOw0KaW5jbHVkZSAicWVsaWIxLmluYyI7DQpxcmVnIHFbMl07DQpjcmVnIGNbMl07DQpoIHFbMF07DQpyeigwLjI1KnBpKSBxWzBdOw0KY3ggcVsxXSxxWzBdOw0KbWVhc3VyZSBxWzBdIC0+IGNbMF07DQptZWFzdXJlIHFbMV0gLT4gY1sxXTs='}
+2024-04-14 23:39:37,726 - INFO - Incoming script: OPENQASM 2.0;
+include "qelib1.inc";
+qreg q[2];
+creg c[2];
+h q[0];
+rz(0.25*pi) q[0];
+cx q[1],q[0];
+measure q[0] -> c[0];
+measure q[1] -> c[1];
+2024-04-14 23:39:38,129 - INFO - Received code: OPENQASM 2.0;
+include "qelib1.inc";
+qreg q[2];
+creg c[2];
+h q[0];
+rz(0.25*pi) q[0];
+cx q[1],q[0];
+measure q[0] -> c[0];
+measure q[1] -> c[1];
+2024-04-14 23:39:38,206 - ERROR - An error occurred: Only 'stdgates.inc' is supported for include, found 'qelib1.inc'.
+|  include "qelib1.inc";
+   ^^^^^^^^^^^^^^^^^^^^
+2024-04-14 23:39:38,207 - INFO - 127.0.0.1 - - [14/Apr/2024 23:39:38] "POST /run HTTP/1.1" 200 -
+2024-04-14 23:42:29,844 - INFO - New request
+2024-04-14 23:42:29,845 - INFO - Incoming request: {'src': 'T1BFTlFBU00gMi4wOw0KaW5jbHVkZSAicWVsaWIxLmluYyI7DQpxcmVnIHFbMl07DQpjcmVnIGNbMl07DQpoIHFbMF07DQpyeigwLjI1KnBpKSBxWzBdOw0KY3ggcVsxXSxxWzBdOw0KbWVhc3VyZSBxWzBdIC0+IGNbMF07DQptZWFzdXJlIHFbMV0gLT4gY1sxXTs='}
+2024-04-14 23:42:29,845 - INFO - Incoming script: OPENQASM 2.0;
+include "qelib1.inc";
+qreg q[2];
+creg c[2];
+h q[0];
+rz(0.25*pi) q[0];
+cx q[1],q[0];
+measure q[0] -> c[0];
+measure q[1] -> c[1];
+2024-04-14 23:42:30,210 - INFO - Received code: OPENQASM 2.0;
+include "qelib1.inc";
+qreg q[2];
+creg c[2];
+h q[0];
+rz(0.25*pi) q[0];
+cx q[1],q[0];
+measure q[0] -> c[0];
+measure q[1] -> c[1];
+2024-04-14 23:42:30,220 - ERROR - An error occurred: Only 'stdgates.inc' is supported for include, found 'qelib1.inc'.
+|  include "qelib1.inc";
+   ^^^^^^^^^^^^^^^^^^^^
+2024-04-14 23:42:30,221 - INFO - 127.0.0.1 - - [14/Apr/2024 23:42:30] "POST /run HTTP/1.1" 200 -
+2024-04-14 23:44:11,403 - INFO - New request
+2024-04-14 23:44:11,404 - INFO - Incoming request: {'src': 'T1BFTlFBU00gMi4wOw0KaW5jbHVkZSAicWVsaWIxLmluYyI7DQpxcmVnIHFbMl07DQpjcmVnIGNbMl07DQpoIHFbMF07DQpyeigwLjI1KnBpKSBxWzBdOw0KY3ggcVsxXSxxWzBdOw0KbWVhc3VyZSBxWzBdIC0+IGNbMF07DQptZWFzdXJlIHFbMV0gLT4gY1sxXTs='}
+2024-04-14 23:44:11,404 - INFO - Incoming script: OPENQASM 2.0;
+include "qelib1.inc";
+qreg q[2];
+creg c[2];
+h q[0];
+rz(0.25*pi) q[0];
+cx q[1],q[0];
+measure q[0] -> c[0];
+measure q[1] -> c[1];
+2024-04-14 23:44:11,785 - INFO - Received code: OPENQASM 2.0;
+include "qelib1.inc";
+qreg q[2];
+creg c[2];
+h q[0];
+rz(0.25*pi) q[0];
+cx q[1],q[0];
+measure q[0] -> c[0];
+measure q[1] -> c[1];
+2024-04-14 23:44:11,792 - ERROR - An error occurred: Only 'stdgates.inc' is supported for include, found 'qelib1.inc'.
+|  include "qelib1.inc";
+   ^^^^^^^^^^^^^^^^^^^^
+2024-04-14 23:44:11,793 - INFO - 127.0.0.1 - - [14/Apr/2024 23:44:11] "POST /run HTTP/1.1" 200 -
+2024-04-14 23:45:36,734 - INFO - New request
+2024-04-14 23:45:36,735 - INFO - Incoming request: {'src': 'Ly8gcXVhbnR1bSBGb3VyaWVyIHRyYW5zZm9ybQppbmNsdWRlICJzdGRnYXRlcy5pbmMiOwpxdWJpdFs0XSBxOwpiaXRbNF0gYzsKcmVzZXQgcTsKeCBxWzBdOwp4IHFbMl07CmJhcnJpZXIgcTsKaCBxWzBdOwpjcGhhc2UocGkgLyAyKSBxWzFdLCBxWzBdOwpoIHFbMV07CmNwaGFzZShwaSAvIDQpIHFbMl0sIHFbMF07CmNwaGFzZShwaSAvIDIpIHFbMl0sIHFbMV07CmggcVsyXTsKY3BoYXNlKHBpIC8gOCkgcVszXSwgcVswXTsKY3BoYXNlKHBpIC8gNCkgcVszXSwgcVsxXTsKY3BoYXNlKHBpIC8gMikgcVszXSwgcVsyXTsKaCBxWzNdOwpjID0gbWVhc3VyZSBxOwo='}
+2024-04-14 23:45:36,735 - INFO - Incoming script: // quantum Fourier transform
+include "stdgates.inc";
+qubit[4] q;
+bit[4] c;
+reset q;
+x q[0];
+x q[2];
+barrier q;
+h q[0];
+cphase(pi / 2) q[1], q[0];
+h q[1];
+cphase(pi / 4) q[2], q[0];
+cphase(pi / 2) q[2], q[1];
+h q[2];
+cphase(pi / 8) q[3], q[0];
+cphase(pi / 4) q[3], q[1];
+cphase(pi / 2) q[3], q[2];
+h q[3];
+c = measure q;
+
+2024-04-14 23:45:37,109 - INFO - Received code: // quantum Fourier transform
+include "stdgates.inc";
+qubit[4] q;
+bit[4] c;
+reset q;
+x q[0];
+x q[2];
+barrier q;
+h q[0];
+cphase(pi / 2) q[1], q[0];
+h q[1];
+cphase(pi / 4) q[2], q[0];
+cphase(pi / 2) q[2], q[1];
+h q[2];
+cphase(pi / 8) q[3], q[0];
+cphase(pi / 4) q[3], q[1];
+cphase(pi / 2) q[3], q[2];
+h q[3];
+c = measure q;
+
+2024-04-14 23:45:37,161 - ERROR - An error occurred: Failed to process statement: AttributeError("'list' object has no attribute 'canonical_name'")
+|  reset q;
+   ^^^^^^^
+2024-04-14 23:45:37,162 - INFO - 127.0.0.1 - - [14/Apr/2024 23:45:37] "POST /run HTTP/1.1" 200 -
+2024-04-14 23:46:00,955 - INFO - New request
+2024-04-14 23:46:00,955 - INFO - Incoming request: {'src': 'LyoKICogcXVhbnR1bSByaXBwbGUtY2FycnkgYWRkZXIKICogQ3VjY2FybyBldCBhbCwgcXVhbnQtcGgvMDQxMDE4NAogKi8KaW5jbHVkZSAic3RkZ2F0ZXMuaW5jIjsKCmdhdGUgbWFqb3JpdHkgYSwgYiwgYyB7CiAgICBjeCBjLCBiOwogICAgY3ggYywgYTsKICAgIGNjeCBhLCBiLCBjOwp9CgpnYXRlIHVubWFqIGEsIGIsIGMgewogICAgY2N4IGEsIGIsIGM7CiAgICBjeCBjLCBhOwogICAgY3ggYSwgYjsKfQoKcXViaXRbMV0gY2luOwpxdWJpdFs0XSBhOwpxdWJpdFs0XSBiOwpxdWJpdFsxXSBjb3V0OwpiaXRbNV0gYW5zOwp1aW50WzRdIGFfaW4gPSAxOyAgLy8gYSA9IDAwMDEKdWludFs0XSBiX2luID0gMTU7IC8vIGIgPSAxMTExCi8vIGluaXRpYWxpemUgcXViaXRzCnJlc2V0IGNpbjsKcmVzZXQgYTsKcmVzZXQgYjsKcmVzZXQgY291dDsKCi8vIHNldCBpbnB1dCBzdGF0ZXMKZm9yIHVpbnQgaSBpbiBbMDogM10gewogIGlmKGJvb2woYV9pbltpXSkpIHggYVtpXTsKICBpZihib29sKGJfaW5baV0pKSB4IGJbaV07Cn0KLy8gYWRkIGEgdG8gYiwgc3RvcmluZyByZXN1bHQgaW4gYgptYWpvcml0eSBjaW5bMF0sIGJbMF0sIGFbMF07CmZvciB1aW50IGkgaW4gWzA6IDJdIHsgbWFqb3JpdHkgYVtpXSwgYltpICsgMV0sIGFbaSArIDFdOyB9CmN4IGFbM10sIGNvdXRbMF07CmZvciB1aW50IGkgaW4gWzI6IC0xOiAwXSB7IHVubWFqIGFbaV0sYltpKzFdLGFbaSsxXTsgfQp1bm1haiBjaW5bMF0sIGJbMF0sIGFbMF07Cm1lYXN1cmUgYlswOjNdIC0+IGFuc1swOjNdOwptZWFzdXJlIGNvdXRbMF0gLT4gYW5zWzRdOwo='}
+2024-04-14 23:46:00,955 - INFO - Incoming script: /*
+ * quantum ripple-carry adder
+ * Cuccaro et al, quant-ph/0410184
+ */
+include "stdgates.inc";
+
+gate majority a, b, c {
+    cx c, b;
+    cx c, a;
+    ccx a, b, c;
+}
+
+gate unmaj a, b, c {
+    ccx a, b, c;
+    cx c, a;
+    cx a, b;
+}
+
+qubit[1] cin;
+qubit[4] a;
+qubit[4] b;
+qubit[1] cout;
+bit[5] ans;
+uint[4] a_in = 1;  // a = 0001
+uint[4] b_in = 15; // b = 1111
+// initialize qubits
+reset cin;
+reset a;
+reset b;
+reset cout;
+
+// set input states
+for uint i in [0: 3] {
+  if(bool(a_in[i])) x a[i];
+  if(bool(b_in[i])) x b[i];
+}
+// add a to b, storing result in b
+majority cin[0], b[0], a[0];
+for uint i in [0: 2] { majority a[i], b[i + 1], a[i + 1]; }
+cx a[3], cout[0];
+for uint i in [2: -1: 0] { unmaj a[i],b[i+1],a[i+1]; }
+unmaj cin[0], b[0], a[0];
+measure b[0:3] -> ans[0:3];
+measure cout[0] -> ans[4];
+
+2024-04-14 23:46:01,327 - INFO - Received code: /*
+ * quantum ripple-carry adder
+ * Cuccaro et al, quant-ph/0410184
+ */
+include "stdgates.inc";
+
+gate majority a, b, c {
+    cx c, b;
+    cx c, a;
+    ccx a, b, c;
+}
+
+gate unmaj a, b, c {
+    ccx a, b, c;
+    cx c, a;
+    cx a, b;
+}
+
+qubit[1] cin;
+qubit[4] a;
+qubit[4] b;
+qubit[1] cout;
+bit[5] ans;
+uint[4] a_in = 1;  // a = 0001
+uint[4] b_in = 15; // b = 1111
+// initialize qubits
+reset cin;
+reset a;
+reset b;
+reset cout;
+
+// set input states
+for uint i in [0: 3] {
+  if(bool(a_in[i])) x a[i];
+  if(bool(b_in[i])) x b[i];
+}
+// add a to b, storing result in b
+majority cin[0], b[0], a[0];
+for uint i in [0: 2] { majority a[i], b[i + 1], a[i + 1]; }
+cx a[3], cout[0];
+for uint i in [2: -1: 0] { unmaj a[i],b[i+1],a[i+1]; }
+unmaj cin[0], b[0], a[0];
+measure b[0:3] -> ans[0:3];
+measure cout[0] -> ans[4];
+
+2024-04-14 23:46:01,417 - ERROR - An error occurred: Node type <class 'openqasm3.ast.QuantumGateDefinition'> not yet supported
+2024-04-14 23:46:01,418 - INFO - 127.0.0.1 - - [14/Apr/2024 23:46:01] "POST /run HTTP/1.1" 200 -
+2024-04-14 23:55:41,542 - INFO - New request
+2024-04-14 23:55:41,543 - INFO - Incoming request: {'src': 'LyoKICogcXVhbnR1bSByaXBwbGUtY2FycnkgYWRkZXIKICogQ3VjY2FybyBldCBhbCwgcXVhbnQtcGgvMDQxMDE4NAogKi8KaW5jbHVkZSAic3RkZ2F0ZXMuaW5jIjsKCmdhdGUgbWFqb3JpdHkgYSwgYiwgYyB7CiAgICBjeCBjLCBiOwogICAgY3ggYywgYTsKICAgIGNjeCBhLCBiLCBjOwp9CgpnYXRlIHVubWFqIGEsIGIsIGMgewogICAgY2N4IGEsIGIsIGM7CiAgICBjeCBjLCBhOwogICAgY3ggYSwgYjsKfQoKcXViaXRbMV0gY2luOwpxdWJpdFs0XSBhOwpxdWJpdFs0XSBiOwpxdWJpdFsxXSBjb3V0OwpiaXRbNV0gYW5zOwp1aW50WzRdIGFfaW4gPSAxOyAgLy8gYSA9IDAwMDEKdWludFs0XSBiX2luID0gMTU7IC8vIGIgPSAxMTExCi8vIGluaXRpYWxpemUgcXViaXRzCnJlc2V0IGNpbjsKcmVzZXQgYTsKcmVzZXQgYjsKcmVzZXQgY291dDsKCi8vIHNldCBpbnB1dCBzdGF0ZXMKZm9yIHVpbnQgaSBpbiBbMDogM10gewogIGlmKGJvb2woYV9pbltpXSkpIHggYVtpXTsKICBpZihib29sKGJfaW5baV0pKSB4IGJbaV07Cn0KLy8gYWRkIGEgdG8gYiwgc3RvcmluZyByZXN1bHQgaW4gYgptYWpvcml0eSBjaW5bMF0sIGJbMF0sIGFbMF07CmZvciB1aW50IGkgaW4gWzA6IDJdIHsgbWFqb3JpdHkgYVtpXSwgYltpICsgMV0sIGFbaSArIDFdOyB9CmN4IGFbM10sIGNvdXRbMF07CmZvciB1aW50IGkgaW4gWzI6IC0xOiAwXSB7IHVubWFqIGFbaV0sYltpKzFdLGFbaSsxXTsgfQp1bm1haiBjaW5bMF0sIGJbMF0sIGFbMF07Cm1lYXN1cmUgYlswOjNdIC0+IGFuc1swOjNdOwptZWFzdXJlIGNvdXRbMF0gLT4gYW5zWzRdOwo='}
+2024-04-14 23:55:41,544 - INFO - Incoming script: /*
+ * quantum ripple-carry adder
+ * Cuccaro et al, quant-ph/0410184
+ */
+include "stdgates.inc";
+
+gate majority a, b, c {
+    cx c, b;
+    cx c, a;
+    ccx a, b, c;
+}
+
+gate unmaj a, b, c {
+    ccx a, b, c;
+    cx c, a;
+    cx a, b;
+}
+
+qubit[1] cin;
+qubit[4] a;
+qubit[4] b;
+qubit[1] cout;
+bit[5] ans;
+uint[4] a_in = 1;  // a = 0001
+uint[4] b_in = 15; // b = 1111
+// initialize qubits
+reset cin;
+reset a;
+reset b;
+reset cout;
+
+// set input states
+for uint i in [0: 3] {
+  if(bool(a_in[i])) x a[i];
+  if(bool(b_in[i])) x b[i];
+}
+// add a to b, storing result in b
+majority cin[0], b[0], a[0];
+for uint i in [0: 2] { majority a[i], b[i + 1], a[i + 1]; }
+cx a[3], cout[0];
+for uint i in [2: -1: 0] { unmaj a[i],b[i+1],a[i+1]; }
+unmaj cin[0], b[0], a[0];
+measure b[0:3] -> ans[0:3];
+measure cout[0] -> ans[4];
+
+2024-04-14 23:55:41,915 - INFO - Received code: /*
+ * quantum ripple-carry adder
+ * Cuccaro et al, quant-ph/0410184
+ */
+include "stdgates.inc";
+
+gate majority a, b, c {
+    cx c, b;
+    cx c, a;
+    ccx a, b, c;
+}
+
+gate unmaj a, b, c {
+    ccx a, b, c;
+    cx c, a;
+    cx a, b;
+}
+
+qubit[1] cin;
+qubit[4] a;
+qubit[4] b;
+qubit[1] cout;
+bit[5] ans;
+uint[4] a_in = 1;  // a = 0001
+uint[4] b_in = 15; // b = 1111
+// initialize qubits
+reset cin;
+reset a;
+reset b;
+reset cout;
+
+// set input states
+for uint i in [0: 3] {
+  if(bool(a_in[i])) x a[i];
+  if(bool(b_in[i])) x b[i];
+}
+// add a to b, storing result in b
+majority cin[0], b[0], a[0];
+for uint i in [0: 2] { majority a[i], b[i + 1], a[i + 1]; }
+cx a[3], cout[0];
+for uint i in [2: -1: 0] { unmaj a[i],b[i+1],a[i+1]; }
+unmaj cin[0], b[0], a[0];
+measure b[0:3] -> ans[0:3];
+measure cout[0] -> ans[4];
+
+2024-04-14 23:55:41,940 - ERROR - An error occurred: Node type <class 'openqasm3.ast.QuantumGateDefinition'> not yet supported
+2024-04-14 23:55:41,941 - INFO - 127.0.0.1 - - [14/Apr/2024 23:55:41] "POST /run HTTP/1.1" 200 -
+2024-04-16 13:50:31,772 - INFO - New request
+2024-04-16 13:50:31,774 - INFO - Incoming request: {'src': 'T1BFTlFBU00gMzsNCmluY2x1ZGUgInN0ZGdhdGVzLmluYyI7DQpiaXRbMl0gbWVhczsNCnF1Yml0WzJdIHE7DQpyeihwaS8yKSBxWzBdOw0KY3ggcVswXSwgcVsxXTsNCnJ6KHBpLzIpLCBxWzBdOw0Kc3ggcVswXTsNCnJ6KC1waSkgcVswXTsNCnJ6KC1waS8yKSBxWzFdOw0Kc3ggcVsxXTs='}
+2024-04-16 13:50:31,774 - INFO - Incoming script: OPENQASM 3;
+include "stdgates.inc";
+bit[2] meas;
+qubit[2] q;
+rz(pi/2) q[0];
+cx q[0], q[1];
+rz(pi/2), q[0];
+sx q[0];
+rz(-pi) q[0];
+rz(-pi/2) q[1];
+sx q[1];
+2024-04-16 13:50:32,246 - INFO - Received code: OPENQASM 3;
+include "stdgates.inc";
+bit[2] meas;
+qubit[2] q;
+rz(pi/2) q[0];
+cx q[0], q[1];
+rz(pi/2), q[0];
+sx q[0];
+rz(-pi) q[0];
+rz(-pi/2) q[1];
+sx q[1];
+2024-04-16 13:50:32,256 - ERROR - An error occurred: 
+2024-04-16 13:50:32,257 - INFO - 127.0.0.1 - - [16/Apr/2024 13:50:32] "POST /run HTTP/1.1" 200 -
+2024-04-16 13:52:26,705 - INFO - New request
+2024-04-16 13:52:26,706 - INFO - Incoming request: {'src': 'T1BFTlFBU00gMzsNCmluY2x1ZGUgInN0ZGdhdGVzLmluYyI7DQpiaXRbMl0gbWVhczsNCnF1Yml0WzJdIHE7DQpyeihwaS8yKSBxWzBdOw0KY3ggcVswXSwgcVsxXTsNCnJ6KHBpLzIpIHFbMF07DQpzeCBxWzBdOw0KcnooLXBpKSBxWzBdOw0KcnooLXBpLzIpIHFbMV07DQpzeCBxWzFdOw=='}
+2024-04-16 13:52:26,707 - INFO - Incoming script: OPENQASM 3;
+include "stdgates.inc";
+bit[2] meas;
+qubit[2] q;
+rz(pi/2) q[0];
+cx q[0], q[1];
+rz(pi/2) q[0];
+sx q[0];
+rz(-pi) q[0];
+rz(-pi/2) q[1];
+sx q[1];
+2024-04-16 13:52:27,161 - INFO - Received code: OPENQASM 3;
+include "stdgates.inc";
+bit[2] meas;
+qubit[2] q;
+rz(pi/2) q[0];
+cx q[0], q[1];
+rz(pi/2) q[0];
+sx q[0];
+rz(-pi) q[0];
+rz(-pi/2) q[1];
+sx q[1];
+2024-04-16 13:52:27,177 - ERROR - An error occurred: Gate 'rz' for qubit(s) ('q[0]',) not found.
+Available gates: 
+|  rz(pi/2) q[0];
+   ^^^^^^^^^^^^^
+2024-04-16 13:52:27,179 - INFO - 127.0.0.1 - - [16/Apr/2024 13:52:27] "POST /run HTTP/1.1" 200 -
+2024-04-16 13:53:36,954 - INFO - New request
+2024-04-16 13:53:36,955 - INFO - Incoming request: {'src': 'T1BFTlFBU00gMzsNCmluY2x1ZGUgInN0ZGdhdGVzLmluYyI7DQpiaXRbMl0gbWVhczsNCnF1Yml0WzJdIHE7DQpjeCBxWzBdLCBxWzFdOw0Kc3ggcVswXTsNCnJ6KC1waSkgcVswXTsNCnJ6KC1waS8yKSBxWzFdOw0Kc3ggcVsxXTs='}
+2024-04-16 13:53:36,955 - INFO - Incoming script: OPENQASM 3;
+include "stdgates.inc";
+bit[2] meas;
+qubit[2] q;
+cx q[0], q[1];
+sx q[0];
+rz(-pi) q[0];
+rz(-pi/2) q[1];
+sx q[1];
+2024-04-16 13:53:37,502 - INFO - Received code: OPENQASM 3;
+include "stdgates.inc";
+bit[2] meas;
+qubit[2] q;
+cx q[0], q[1];
+sx q[0];
+rz(-pi) q[0];
+rz(-pi/2) q[1];
+sx q[1];
+2024-04-16 13:53:37,508 - ERROR - An error occurred: Gate 'cx' for qubit(s) ('q[0]', 'q[1]') not found.
+Available gates: 
+|  cx q[0], q[1];
+   ^^^^^^^^^^^^^
+2024-04-16 13:53:37,509 - INFO - 127.0.0.1 - - [16/Apr/2024 13:53:37] "POST /run HTTP/1.1" 200 -
+2024-04-16 13:53:54,350 - INFO - New request
+2024-04-16 13:53:54,350 - INFO - Incoming request: {'src': 'T1BFTlFBU00gMzsNCmluY2x1ZGUgInN0ZGdhdGVzLmluYyI7DQpiaXRbMl0gbWVhczsNCnF1Yml0WzJdIHE7DQpzeCBxWzBdOw0KcnooLXBpKSBxWzBdOw0KcnooLXBpLzIpIHFbMV07DQpzeCBxWzFdOw=='}
+2024-04-16 13:53:54,351 - INFO - Incoming script: OPENQASM 3;
+include "stdgates.inc";
+bit[2] meas;
+qubit[2] q;
+sx q[0];
+rz(-pi) q[0];
+rz(-pi/2) q[1];
+sx q[1];
+2024-04-16 13:53:54,762 - INFO - Received code: OPENQASM 3;
+include "stdgates.inc";
+bit[2] meas;
+qubit[2] q;
+sx q[0];
+rz(-pi) q[0];
+rz(-pi/2) q[1];
+sx q[1];
+2024-04-16 13:53:54,772 - ERROR - An error occurred: Gate 'sx' for qubit(s) ('q[0]',) not found.
+Available gates: 
+|  sx q[0];
+   ^^^^^^^
+2024-04-16 13:53:54,773 - INFO - 127.0.0.1 - - [16/Apr/2024 13:53:54] "POST /run HTTP/1.1" 200 -
+2024-04-16 13:54:50,849 - INFO - New request
+2024-04-16 13:54:50,850 - INFO - Incoming request: {'src': 'T1BFTlFBU00gMzsNCmluY2x1ZGUgInN0ZGdhdGVzLmluYyI7DQpiaXRbMl0gbWVhczsNCnF1Yml0WzJdIHE7DQpzeCBxWzBdOw0KcnooLXBpKSBxWzBdOw0KcnooLXBpLzIpIHFbMV07'}
+2024-04-16 13:54:50,850 - INFO - Incoming script: OPENQASM 3;
+include "stdgates.inc";
+bit[2] meas;
+qubit[2] q;
+sx q[0];
+rz(-pi) q[0];
+rz(-pi/2) q[1];
+2024-04-16 13:54:51,245 - INFO - Received code: OPENQASM 3;
+include "stdgates.inc";
+bit[2] meas;
+qubit[2] q;
+sx q[0];
+rz(-pi) q[0];
+rz(-pi/2) q[1];
+2024-04-16 13:54:51,253 - ERROR - An error occurred: Gate 'sx' for qubit(s) ('q[0]',) not found.
+Available gates: 
+|  sx q[0];
+   ^^^^^^^
+2024-04-16 13:54:51,254 - INFO - 127.0.0.1 - - [16/Apr/2024 13:54:51] "POST /run HTTP/1.1" 200 -
+2024-04-16 13:55:01,238 - INFO - New request
+2024-04-16 13:55:01,239 - INFO - Incoming request: {'src': 'T1BFTlFBU00gMzsNCmluY2x1ZGUgInN0ZGdhdGVzLmluYyI7DQpiaXRbMl0gbWVhczsNCnF1Yml0WzJdIHE7DQpyeigtcGkpIHFbMF07DQpyeigtcGkvMikgcVsxXTs='}
+2024-04-16 13:55:01,239 - INFO - Incoming script: OPENQASM 3;
+include "stdgates.inc";
+bit[2] meas;
+qubit[2] q;
+rz(-pi) q[0];
+rz(-pi/2) q[1];
+2024-04-16 13:55:01,617 - INFO - Received code: OPENQASM 3;
+include "stdgates.inc";
+bit[2] meas;
+qubit[2] q;
+rz(-pi) q[0];
+rz(-pi/2) q[1];
+2024-04-16 13:55:01,623 - ERROR - An error occurred: Gate 'rz' for qubit(s) ('q[0]',) not found.
+Available gates: 
+|  rz(-pi) q[0];
+   ^^^^^^^^^^^^
+2024-04-16 13:55:01,625 - INFO - 127.0.0.1 - - [16/Apr/2024 13:55:01] "POST /run HTTP/1.1" 200 -
+2024-04-16 14:02:00,092 - INFO - New request
+2024-04-16 14:02:00,093 - INFO - Incoming request: {'src': 'T1BFTlFBU00gMzsNCmluY2x1ZGUgInN0ZGdhdGVzLmluYyI7DQpiaXRbMl0gbWVhczsNCnF1Yml0WzJdIHE7DQpyeigtcGkvMikgcVsxXTs='}
+2024-04-16 14:02:00,094 - INFO - Incoming script: OPENQASM 3;
+include "stdgates.inc";
+bit[2] meas;
+qubit[2] q;
+rz(-pi/2) q[1];
+2024-04-16 14:02:00,496 - INFO - Received code: OPENQASM 3;
+include "stdgates.inc";
+bit[2] meas;
+qubit[2] q;
+rz(-pi/2) q[1];
+2024-04-16 14:02:00,501 - ERROR - An error occurred: Gate 'rz' for qubit(s) ('q[1]',) not found.
+Available gates: 
+|  rz(-pi/2) q[1];
+   ^^^^^^^^^^^^^^
+2024-04-16 14:02:00,502 - INFO - 127.0.0.1 - - [16/Apr/2024 14:02:00] "POST /run HTTP/1.1" 200 -
+2024-04-16 14:02:08,112 - INFO - New request
+2024-04-16 14:02:08,113 - INFO - Incoming request: {'src': 'T1BFTlFBU00gMzsNCmluY2x1ZGUgInN0ZGdhdGVzLmluYyI7DQpiaXRbMl0gbWVhczsNCnF1Yml0WzJdIHE7DQo='}
+2024-04-16 14:02:08,113 - INFO - Incoming script: OPENQASM 3;
+include "stdgates.inc";
+bit[2] meas;
+qubit[2] q;
+
+2024-04-16 14:02:08,577 - INFO - Received code: OPENQASM 3;
+include "stdgates.inc";
+bit[2] meas;
+qubit[2] q;
+
+2024-04-16 14:02:08,580 - INFO - After exp_from_qasm ~~~~~
+2024-08-30 15:17:04,352 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5801
+2024-08-30 15:17:04,352 - INFO - [33mPress CTRL+C to quit[0m
+2024-08-30 15:17:04,353 - INFO -  * Restarting with stat
+2024-08-30 15:17:06,537 - WARNING -  * Debugger is active!
+2024-08-30 15:17:06,637 - INFO -  * Debugger PIN: 405-424-944
+2024-08-30 15:22:42,930 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5801
+2024-08-30 15:22:42,930 - INFO - [33mPress CTRL+C to quit[0m
+2024-08-30 15:22:42,932 - INFO -  * Restarting with stat
+2024-08-30 15:22:45,008 - WARNING -  * Debugger is active!
+2024-08-30 15:22:45,009 - INFO -  * Debugger PIN: 171-429-438
