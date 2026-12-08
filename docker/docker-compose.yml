@@ -1,4 +1,5 @@
-# Debugger backend of the VS Code extension in Docker: QSCore and dapp.
+# Backend of the VS Code extension in Docker: QSCore, dapp and the HTTP services moved from
+# the old server (pyzx, q3d).
 # Apache of the host is the reverse proxy and TLS (apache/quantag-debugger.conf).
 # Usage and the move from the old server: docker/README.md
 name: quantag-debugger
@@ -41,7 +42,35 @@ services:
       - dapp-logs:/app/logs
     mem_limit: 512m
 
+  pyzx:
+    <<: *defaults
+    build:
+      context: ..
+      dockerfile: docker/pyzx/Dockerfile
+    image: quantag/pyzx:local
+    ports:
+      - "127.0.0.1:5037:5037"   # only for Apache on this host (/pyzx)
+    volumes:
+      - pyzx-logs:/app/logs
+      - pyzx-qasm:/app/qasm_in
+    mem_limit: 1g
+
+  q3d:
+    <<: *defaults
+    build:
+      context: ..
+      dockerfile: docker/q3d/Dockerfile
+    image: quantag/q3d:local
+    ports:
+      - "127.0.0.1:5036:5036"   # only for Apache on this host (/transpile)
+    volumes:
+      # IBM Quantum account (token), a file on the host, not in git: docker/README.md
+      - ${Q3D_IBM_ACCOUNT:-/opt/quantag/secrets/qiskit-ibm.json}:/home/q3d/.qiskit/qiskit-ibm.json:ro
+    mem_limit: 1g
+
 volumes:
   dap:           # upload sessions /var/dap/<session> (dapp writes, QSCore reads)
   qscore-logs:
   dapp-logs:
+  pyzx-logs:     # app.log and every input / optimized QASM of /optimize
+  pyzx-qasm:     # QASM of /rend
