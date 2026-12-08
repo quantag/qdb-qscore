@@ -32,6 +32,8 @@
 *.app
 
 QSCore/
+# Docker build files of QSCore (core.ignorecase on macOS makes the rule above match them)
+!docker/qscore/
 x64/
 
 venv*/

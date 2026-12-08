@@ -20,7 +20,7 @@ services:
       dockerfile: docker/qscore/Dockerfile
     image: quantag/qscore:local
     ports:
-      - "${QSCORE_DAP_PORT:-5555}:5555"   # DAP (VS Code extension, config.json "debug.server")
+      - "${QSCORE_DAP_PORT:-5555}:5555"   # DAP: the VS Code extension connects to cloud.quantag-it.com:5555
       - "${QSCORE_WS_PORT:-5556}:5556"    # WebSocket link (also behind Apache as /qs)
     volumes:
       - dap:/var/dap
