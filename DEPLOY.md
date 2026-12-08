@@ -4,6 +4,8 @@ The VS Code extension on the **desktop** uses the debugger backend on `cryspprod
 
 Nothing is deployed automatically: merging into `main` changes only GitHub. Every service below is updated by hand on the server.
 
+QSCore and dapp can also run in Docker on cloud.quantag-it.com, with Apache of that server in front: see `docker/README.md`. This document describes the current installation on cryspprod3.
+
 ## Services
 
 | Service | What it does | Code | Runs as | Folder on the server | Address |
