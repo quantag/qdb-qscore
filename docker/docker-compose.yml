@@ -1,0 +1,47 @@
+# Debugger backend of the VS Code extension in Docker: QSCore and dapp.
+# Apache of the host is the reverse proxy and TLS (apache/quantag-debugger.conf).
+# Usage and the move from the old server: docker/README.md
+name: quantag-debugger
+
+x-defaults: &defaults
+  restart: unless-stopped
+  init: true
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  qscore:
+    <<: *defaults
+    build:
+      context: ..
+      dockerfile: docker/qscore/Dockerfile
+    image: quantag/qscore:local
+    ports:
+      - "${QSCORE_DAP_PORT:-5555}:5555"   # DAP: the VS Code extension connects to cloud.quantag-it.com:5555
+      - "${QSCORE_WS_PORT:-5556}:5556"    # WebSocket link (also behind Apache as /qs)
+    volumes:
+      - dap:/var/dap
+      - qscore-logs:/var/lib/qscore
+      - ./qscore/QSCore.ini:/etc/qscore/QSCore.ini:ro
+    mem_limit: 4g
+
+  dapp:
+    <<: *defaults
+    build:
+      context: ..
+      dockerfile: docker/dapp/Dockerfile
+    image: quantag/dapp:local
+    ports:
+      - "127.0.0.1:8150:8150"   # only for Apache on this host
+    volumes:
+      - dap:/var/dap
+      - dapp-logs:/app/logs
+    mem_limit: 512m
+
+volumes:
+  dap:           # upload sessions /var/dap/<session> (dapp writes, QSCore reads)
+  qscore-logs:
+  dapp-logs:

@@ -1,0 +1,10 @@
+# Build context of docker/qscore and docker/dapp is the repository root
+.git
+build
+x64
+**/__pycache__
+**/.venv
+**/venv
+**/logs
+**/*.log
+docker/.env

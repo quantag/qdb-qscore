@@ -1,0 +1,79 @@
+# Debugger backend in Docker
+
+QSCore and dapp (the upload service) of the VS Code extension in Docker on
+cloud.quantag-it.com (116.203.230.46), with Apache of that server in front. From
+version 1.0.43 the extension uses this server instead of cryspprod3 / node3:
+
+| Address used by the extension | Goes to |
+| --- | --- |
+| `cloud.quantag-it.com:5555` (DAP) | container `qscore` (port published by Docker) |
+| `https://cloud.quantag-it.com:444/files/...` | Apache, then container `dapp` (127.0.0.1:8150) |
+| `https://cloud.quantag-it.com:444/qscore-ws` | Apache, then the QSCore WebSocket (127.0.0.1:5556) |
+| `https://cloud.quantag-it.com:444/auth`, `/transpile`, `/pyzx`, `/guppy`, `/cudaq`, `/qec` | Apache, then the old server `https://cryspprod3.quantag-it.com:444/api10`, `/api15`, `/api16`, `/api17`, `/api19`, `/api22` (not moved yet) |
+| anything else on `:444` | 404 |
+
+QSCore calls the Python executor on the old server directly
+(`python.exec.endpoint` in `qscore/QSCore.ini`).
+
+Moving another service later: add its container to `docker-compose.yml` and change the
+target of its name in `apache/quantag-debugger.conf` from the old server to the
+container. The extension does not change.
+
+Volumes: `dap` (upload sessions `/var/dap/<session>`, dapp writes and QSCore reads; both
+must be on this host), `qscore-logs` (`qs-core.log.<date>.txt`), `dapp-logs`.
+
+## 1. Containers
+
+```bash
+sudo apt-get install -y docker-compose-v2      # Docker is installed from the Ubuntu packages
+git clone https://github.com/quantag/qdb-qscore.git && cd qdb-qscore/docker
+docker compose build                           # QSCore compiles for ~10 minutes the first time
+docker compose up -d
+docker compose ps                              # dapp "healthy"
+curl -s http://127.0.0.1:8150/health           # {"status":0}
+docker compose exec qscore sh -c 'cat /opt/qscore/VERSION; tail -3 qs-core.log.*'
+```
+
+## 2. Apache
+
+```bash
+sudo cp apache/quantag-debugger.conf /etc/apache2/sites-available/
+sudo a2enmod ssl proxy proxy_http proxy_wstunnel
+sudo a2ensite quantag-debugger
+sudo apache2ctl configtest && sudo systemctl reload apache2
+sudo ss -tlnp | grep ':444 '                                       # apache2
+curl https://cloud.quantag-it.com:444/files/health                 # {"status":0}
+curl -s -o /dev/null -w '%{http_code}\n' "https://cloud.quantag-it.com:444/auth/check_token_ready?login_token=x"   # not 5xx: the old server answers
+curl -s -o /dev/null -w '%{http_code}\n' https://cloud.quantag-it.com:444/api3/dec                                # 404: not public
+nc -vz cloud.quantag-it.com 5555                                   # succeeded
+```
+
+If the cloud provider has a firewall in front of the server, open 444, 5555 and 5556 there.
+
+## 3. Check with the extension
+
+Install the extension build that uses cloud.quantag-it.com (1.0.43,
+`code --install-extension quantag-studio-1.0.43.vsix`) before publishing it. In
+VS Code: Debug and Run a QASM sample and a Qiskit sample
+(`sampleWorkspace/qiskit-tutorials`); log in (Quantag: Login) and try PyZX or Guppy once
+(they go through this server to the old one). On the server:
+`docker compose logs dapp | grep Session` shows the upload, `docker compose logs qscore`
+the session; the Debug Console shows `QSCORE v<version>`.
+
+Older extension versions keep using cryspprod3 / node3 until users update, so QSCore and
+dapp stay on the old server for a while.
+
+## Updates
+
+```bash
+cd qdb-qscore && git pull
+cd docker && docker compose build qscore dapp && docker compose up -d
+```
+
+- `qscore/QSCore.ini` is mounted: after a change `docker compose restart qscore`.
+  `log.level=2` shows sessions and executor calls (keep 1 normally).
+- Apache config: edit `apache/quantag-debugger.conf` and copy it again;
+  `sudo apache2ctl configtest && sudo systemctl reload apache2`.
+- Logs: `docker compose logs qscore dapp`; Apache: `/var/log/apache2/quantag-debugger-*.log`.
+- Disk: `docker system df`; old images `docker image prune`.
+- Rollback: the previous extension version (it uses the old server).
