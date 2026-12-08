@@ -1,0 +1,15 @@
+[Unit]
+Description=ZX Calculus optimizer microservice
+After=network.target
+
+[Service]
+User=qbit
+WorkingDirectory=/home/qbit/pyzx
+ExecStart=/home/qbit/pyzx/.venv/bin/python /home/qbit/pyzx/app.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -9,8 +9,12 @@ from pyzx.drawing import draw
 import matplotlib.pyplot as plt
 from logging.handlers import RotatingFileHandler
 from flask_cors import CORS
-from qiskit import qasm3  # type: ignore
 from qiskit.qasm3 import loads as q3loads  # type: ignore
+from qiskit import qasm3, QuantumCircuit  # type: ignore
+try:
+    from qiskit import qasm2  # type: ignore  # for Qiskit  2.0
+except Exception:
+    qasm2 = None
 
 # ---------------------------------------------------------------------
 # Setup logging
@@ -65,8 +69,6 @@ def health():
 
 # -------------------------- /rend endpoint ---------------------------
 # Paste this block AFTER `app = Flask(__name__)` and your logger setup.
-
-
 def _convert_to_qasm(src_str: str, src_type: int) -> str:
     """
     Convert input text to OpenQASM 2.0 string, based on src_type:
@@ -76,60 +78,102 @@ def _convert_to_qasm(src_str: str, src_type: int) -> str:
       3 = pyTKET Python (NOT SUPPORTED for safety)
     Returns QASM 2 string on success; raises ValueError on unsupported/failed conversion.
     """
+    logger.debug("_convert_to_qasm: start type=%s, src_len=%s",
+                 src_type, len(src_str) if src_str else "None")
+
+    # --- QASM 2 passthrough -------------------------------------------------
     if src_type == 0:
-        # Heuristic check only; do not block if header is missing.
-        if ("OPENQASM 2" not in src_str) and ("OPENQASM 2.0" not in src_str):
-            try:
-                logger.warning("Type 0 selected but input may not be QASM 2.")
-            except Exception:
-                pass
+        if "OPENQASM 2" not in src_str and "OPENQASM 2.0" not in src_str:
+            logger.warning("Type 0 selected but input may not be QASM 2.")
+        logger.debug("_convert_to_qasm: returning QASM 2 passthrough")
         return src_str
 
+    # --- QASM 3 conversion --------------------------------------------------
     if src_type == 1:
-        # QASM 3 -> QuantumCircuit -> qasm() (QASM2)
         try:
-            # Prefer qiskit>=2 with qasm3 module
+            logger.debug("_convert_to_qasm: trying qiskit.qasm3.loads()")
+            qc = qasm3.loads(src_str)
+        except Exception as e_load1:
+            logger.exception("_convert_to_qasm: qiskit.qasm3.loads failed; trying fallback q3loads")
             try:
-                qc = qasm3.loads(src_str)
-            except Exception:
-                # Fallback import path used by some versions
                 qc = q3loads(src_str)
+            except Exception as e_load2:
+                logger.exception("_convert_to_qasm: fallback q3loads failed")
+                raise ValueError(f"QASM 3 parse failed: {e_load1} ; {e_load2}")
 
-            # qasm3.loads may return QuantumCircuit or list[QuantumCircuit]
-            try:
-                from qiskit import QuantumCircuit  # type: ignore
-            except Exception as e:
-                raise ValueError("Qiskit not available for QASM3 conversion") from e
+        # Normalize to a single QuantumCircuit
+        if isinstance(qc, list):
+            if not qc:
+                raise ValueError("Parsed circuit list is empty")
+            if not isinstance(qc[0], QuantumCircuit):
+                raise ValueError(f"Parsed object is not QuantumCircuit: {type(qc[0])}")
+            qc = qc[0]
+        elif not isinstance(qc, QuantumCircuit):
+            raise ValueError(f"Parsed object is not QuantumCircuit: {type(qc)}")
 
-            if isinstance(qc, list):
-                if not qc:
-                    raise ValueError("Empty circuit list parsed from QASM 3")
-                first = qc[0]
-                if not isinstance(first, QuantumCircuit):
-                    raise ValueError("Parsed object is not a QuantumCircuit")
-                qc = first
-            elif not isinstance(qc, QuantumCircuit):
-                raise ValueError("Parsed object is not a QuantumCircuit")
+        # --- Export to QASM 2 ---
+        try:
+            if qasm2 is not None:
+                qasm2_text = qasm2.dumps(qc)
+                logger.debug("_convert_to_qasm: export via qasm2.dumps() OK")
+                return qasm2_text
+            elif hasattr(qc, "qasm"):
+                qasm2_text = qc.qasm()
+                logger.debug("_convert_to_qasm: export via qc.qasm() OK (legacy)")
+                return qasm2_text
+            else:
+                raise ValueError("No QASM 2 exporter available")
+        except Exception as e_export:
+            logger.exception("_convert_to_qasm: export to QASM 2 failed")
+            raise ValueError(f"QASM 2 export failed: {e_export}")
 
-            # Export to OpenQASM 2
-            return qc.qasm()
-        except Exception as e:
-            raise ValueError(f"QASM 3 conversion failed: {e}")
-
+    # --- Unsupported types --------------------------------------------------
     if src_type in (2, 3):
-        # Intentionally do not execute arbitrary Python sources.
+        logger.error("_convert_to_qasm: unsafe type=%s (Python source not allowed)", src_type)
         raise ValueError(
-            "Types 2 (Qiskit Python) and 3 (pyTKET Python) are not supported here. "
+            "Types 2 (Qiskit Python) and 3 (pyTKET Python) are not supported. "
             "Please submit QASM 2 (type=0) or QASM 3 (type=1)."
         )
 
+    # --- Unknown type -------------------------------------------------------
+    logger.error("_convert_to_qasm: unknown 'type' value: %s", src_type)
     raise ValueError("Unknown 'type' value. Use 0 (qasm2) or 1 (qasm3).")
+
+
 
 def _timestamp() -> str:
     return datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
-
 def _render_qasm_to_png_b64(qasm_text: str) -> str:
+    """Render QASM text as PNG using PyZX."""
+    try:
+        # Remove non-unitary ops (PyZX can't handle them)
+        filtered_lines = []
+        for line in qasm_text.splitlines():
+            line_stripped = line.strip()
+            if line_stripped.startswith(("measure", "barrier", "reset")):
+                continue
+            filtered_lines.append(line)
+        qasm_filtered = "\n".join(filtered_lines)
+
+        circuit = zx.Circuit.from_qasm(qasm_filtered)
+        graph = circuit.to_graph()
+        fig = draw(graph)
+        fig.set_size_inches(fig.get_size_inches() * 2)
+
+        with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
+            fig.savefig(tmp.name, format="png", bbox_inches="tight")
+            tmp.seek(0)
+            image_bytes = tmp.read()
+        plt.close(fig)
+
+        return base64.b64encode(image_bytes).decode("utf-8")
+
+    except Exception as e:
+        logger.exception("Unexpected error during _render_qasm_to_png_b64")
+        raise
+
+def _render_qasm_to_png_b64a(qasm_text: str) -> str:
     """
     Render QASM text exactly as /render does: via zx.draw() and a temporary PNG.
     Returns base64-encoded PNG bytes.
@@ -181,8 +225,14 @@ def rend():
         try:
             qasm_text = _convert_to_qasm(src_bytes.decode("utf-8"), int(src_type))
         except ValueError as ve:
-            logger.warning("/rend failed: _convert_to_qasm failed 400")
-            return jsonify({"error": str(ve)}), 400
+            logger.warning("/rend failed: _convert_to_qasm ValueError: %s", ve)
+            # Optional: add short preview of source for debugging
+            src_preview = src_bytes.decode("utf-8")[:300].replace("\n", "\\n")
+            logger.debug("Source preview: %s", src_preview)
+            return jsonify({"error": f"_convert_to_qasm failed: {ve}"}), 400
+        except Exception as e:
+            logger.exception("/rend failed: unexpected error")
+            return jsonify({"error": f"unexpected: {e}"}), 5
 
         # Render with PyZX (same style as /render)
         png_b64 = _render_qasm_to_png_b64(qasm_text)
