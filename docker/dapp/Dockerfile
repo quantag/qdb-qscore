@@ -4,6 +4,9 @@
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+# app.py creates MAIN_FOLDER and IMAGE_FOLDER at import, before it reads dap-files.properties
+# (defaults ./data and ./images in /app, which the unprivileged user cannot write)
+ENV MAIN_FOLDER=/var/dap IMAGE_FOLDER=/var/dap/images
 WORKDIR /app
 COPY docker/dapp/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
