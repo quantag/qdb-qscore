@@ -1,6 +1,6 @@
 # Debugger backend in Docker
 
-QSCore and dapp (the upload service) of the VS Code extension in Docker on
+QSCore, dapp (the upload service) and the HTTP services of the VS Code extension in Docker on
 cloud.quantag-it.com (116.203.230.46), with Apache of that server in front. From
 version 1.0.43 the extension uses this server instead of cryspprod3 / node3:
 
@@ -9,7 +9,9 @@ version 1.0.43 the extension uses this server instead of cryspprod3 / node3:
 | `cloud.quantag-it.com:5555` (DAP) | container `qscore` (port published by Docker) |
 | `https://cloud.quantag-it.com:444/files/...` | Apache, then container `dapp` (127.0.0.1:8150) |
 | `https://cloud.quantag-it.com:444/qscore-ws` | Apache, then the QSCore WebSocket (127.0.0.1:5556) |
-| `https://cloud.quantag-it.com:444/auth`, `/transpile`, `/pyzx`, `/guppy`, `/cudaq`, `/qec` | Apache, then the old server `https://cryspprod3.quantag-it.com:444/api10`, `/api15`, `/api16`, `/api17`, `/api19`, `/api22` (not moved yet) |
+| `https://cloud.quantag-it.com:444/pyzx/...` | Apache, then container `pyzx` (127.0.0.1:5037, code `scripts/pyzx`) |
+| `https://cloud.quantag-it.com:444/transpile/...` | Apache, then container `q3d` (127.0.0.1:5036, code `scripts/q3d`) |
+| `https://cloud.quantag-it.com:444/auth`, `/guppy`, `/cudaq`, `/qec` | Apache, then the old server `https://cryspprod3.quantag-it.com:444/api10`, `/api17`, `/api19`, `/api22` (not moved yet) |
 | anything else on `:444` | 404 |
 
 QSCore calls the Python executor on the old server directly
@@ -20,17 +22,31 @@ target of its name in `apache/quantag-debugger.conf` from the old server to the
 container. The extension does not change.
 
 Volumes: `dap` (upload sessions `/var/dap/<session>`, dapp writes and QSCore reads; both
-must be on this host), `qscore-logs` (`qs-core.log.<date>.txt`), `dapp-logs`.
+must be on this host), `qscore-logs` (`qs-core.log.<date>.txt`), `dapp-logs`, `pyzx-logs`
+(`app.log` and every input / optimized QASM), `pyzx-qasm`.
+
+Secrets are files on the host, mounted read-only, never in the images or in git:
+
+| File on the host | Service | What |
+| --- | --- | --- |
+| `/opt/quantag/secrets/qiskit-ibm.json` (`Q3D_IBM_ACCOUNT` in `.env`) | q3d | IBM Quantum account: a copy of `~/.qiskit/qiskit-ibm.json` of the user that ran q3d on the old server (admin) |
 
 ## 1. Containers
 
 ```bash
+# once: the IBM Quantum account of q3d (copied from the old server, see the table above)
+# (owner uid 10004 = the user of the q3d container, nobody else can read it)
+sudo install -d -m 711 /opt/quantag/secrets
+sudo install -m 400 -o 10004 qiskit-ibm.json /opt/quantag/secrets/qiskit-ibm.json
+
 sudo apt-get install -y docker-compose-v2      # Docker is installed from the Ubuntu packages
 git clone https://github.com/quantag/qdb-qscore.git && cd qdb-qscore/docker
 docker compose build                           # QSCore compiles for ~10 minutes the first time
 docker compose up -d
 docker compose ps                              # dapp "healthy"
 curl -s http://127.0.0.1:8150/health           # {"status":0}
+curl -s http://127.0.0.1:5037/health           # pyzx {"status":0}
+curl -s http://127.0.0.1:5036/health           # q3d {"status":0}
 docker compose exec qscore sh -c 'cat /opt/qscore/VERSION; tail -3 qs-core.log.*'
 ```
 
@@ -43,6 +59,8 @@ sudo a2ensite quantag-debugger
 sudo apache2ctl configtest && sudo systemctl reload apache2
 sudo ss -tlnp | grep ':444 '                                       # apache2
 curl https://cloud.quantag-it.com:444/files/health                 # {"status":0}
+curl https://cloud.quantag-it.com:444/pyzx/health                  # {"status":0}
+curl https://cloud.quantag-it.com:444/transpile/samples             # the q3d samples
 curl -s -o /dev/null -w '%{http_code}\n' "https://cloud.quantag-it.com:444/auth/check_token_ready?login_token=x"   # not 5xx: the old server answers
 curl -s -o /dev/null -w '%{http_code}\n' https://cloud.quantag-it.com:444/api3/dec                                # 404: not public
 nc -vz cloud.quantag-it.com 5555                                   # succeeded
@@ -56,7 +74,8 @@ Install the extension build that uses cloud.quantag-it.com (1.0.43,
 `code --install-extension quantag-studio-1.0.43.vsix`) before publishing it. In
 VS Code: Debug and Run a QASM sample and a Qiskit sample
 (`sampleWorkspace/qiskit-tutorials`); log in (Quantag: Login) and try PyZX or Guppy once
-(they go through this server to the old one). On the server:
+(PyZX runs here, Guppy goes through this server to the old one); open the 3D view of a
+circuit once (q3d, `/transpile`). On the server:
 `docker compose logs dapp | grep Session` shows the upload, `docker compose logs qscore`
 the session; the Debug Console shows `QSCORE v<version>`.
 
@@ -67,7 +86,7 @@ dapp stay on the old server for a while.
 
 ```bash
 cd qdb-qscore && git pull
-cd docker && docker compose build qscore dapp && docker compose up -d
+cd docker && docker compose build && docker compose up -d   # or only the changed services: build pyzx
 ```
 
 - `qscore/QSCore.ini` is mounted: after a change `docker compose restart qscore`.
