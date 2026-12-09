@@ -26,4 +26,5 @@ WORKDIR /app/work
 EXPOSE 5000
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=4)"
-CMD ["gunicorn", "--pythonpath", "/app", "--bind", "0.0.0.0:5000", "--workers", "2", "--threads", "4", "--timeout", "300", "server2:app"]
+# --access-logfile -: every POST /dec in "docker compose logs executor"
+CMD ["gunicorn", "--pythonpath", "/app", "--access-logfile", "-", "--bind", "0.0.0.0:5000", "--workers", "2", "--threads", "4", "--timeout", "300", "server2:app"]

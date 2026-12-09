@@ -133,6 +133,12 @@ services:
     image: quantag/executor:local
     # no ports: only QSCore calls it (http://executor:5000/dec in qscore/QSCore.ini)
     networks: [executor]
+    environment:
+      # The container sees all CPUs of the host but may use only "cpus" below. Without this,
+      # every transpile() of Qiskit starts a pool of one process per host CPU (optimization
+      # loops such as VQE then never finish); Aer would start as many threads.
+      QISKIT_PARALLEL: "FALSE"
+      OMP_NUM_THREADS: "2"
     volumes:
       - executor-work:/app/work   # app.log and every executed script
     # runs user code: no internet, read-only file system, limits
