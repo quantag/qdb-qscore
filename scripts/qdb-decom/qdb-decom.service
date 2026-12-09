@@ -3,9 +3,9 @@ Description=QDB Python Executor microservice
 After=network.target
 
 [Service]
-User=admin
-WorkingDirectory=/home/admin/qdb-decom
-ExecStart=/home/admin/qdb-decom/.venv/bin/python /home/admin/qdb-decom/app.py
+User=qbit
+WorkingDirectory=/home/qbit/qdb-decom
+ExecStart=/home/qbit/qdb-decom/my-venv/bin/python /home/qbit/qdb-decom/server2.py
 Restart=always
 RestartSec=5
 StandardOutput=journal

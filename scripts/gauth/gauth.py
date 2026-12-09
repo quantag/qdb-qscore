@@ -16,8 +16,9 @@ with open("client_secret.json") as f:
 CLIENT_ID = google_creds["client_id"]
 CLIENT_SECRET = google_creds["client_secret"]
 
-# === REDIRECT_URI stays hardcoded ===
-REDIRECT_URI = 'https://cryspprod3.quantag-it.com:444/api10/google-auth-callback'
+# Must be listed in the Authorized redirect URIs of the Google OAuth client
+REDIRECT_URI = os.environ.get(
+    'GAUTH_REDIRECT_URI', 'https://cryspprod3.quantag-it.com:444/api10/google-auth-callback')
 
 AUTHORIZATION_BASE_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
 TOKEN_URL = 'https://oauth2.googleapis.com/token'

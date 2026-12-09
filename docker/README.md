@@ -14,11 +14,15 @@ version 1.0.43 the extension uses this server instead of cryspprod3 / node3:
 | `https://cloud.quantag-it.com:444/guppy/...` | Apache, then container `guppy` (127.0.0.1:5038, code `scripts/guppy`) |
 | `https://cloud.quantag-it.com:444/cudaq/...` | Apache, then container `cudaq` (127.0.0.1:5040, code `scripts/cudaq-srv`) |
 | `https://cloud.quantag-it.com:444/qec/...` | Apache, then container `qec` (127.0.0.1:5042, code `scripts/qec_transform`) |
-| `https://cloud.quantag-it.com:444/auth` | Apache, then the old server `https://cryspprod3.quantag-it.com:444/api10` (not moved yet) |
+| `https://cloud.quantag-it.com:444/auth/...` | Apache, then container `gauth` (127.0.0.1:5020, code `scripts/gauth`) |
 | anything else on `:444` | 404 |
 
-QSCore calls the Python executor on the old server directly
-(`python.exec.endpoint` in `qscore/QSCore.ini`).
+QSCore calls the Python executor (container `executor`, code `scripts/qdb-decom/server2.py`) over
+the internal Docker network `executor` (`python.exec.endpoint=http://executor:5000/dec` in
+`qscore/QSCore.ini`). The executor runs user code: it has no published port, no internet
+access (`internal: true`), a read-only file system and limits.
+
+Nothing goes to the old server (cryspprod3) any more; older extension versions still use it.
 
 Moving another service later: add its container to `docker-compose.yml` and change the
 target of its name in `apache/quantag-debugger.conf` from the old server to the
@@ -38,6 +42,7 @@ Secrets are files on the host, mounted read-only, never in the images or in git:
 | File on the host | Service | What |
 | --- | --- | --- |
 | `/opt/quantag/secrets/qiskit-ibm.json` (`Q3D_IBM_ACCOUNT` in `.env`) | q3d | IBM Quantum account: a copy of `~/.qiskit/qiskit-ibm.json` of the user that ran q3d on the old server (admin) |
+| `/opt/quantag/secrets/client_secret.json` (`GAUTH_CLIENT_SECRET` in `.env`) | gauth | Google OAuth client: a copy of `/home/qbit/gauth/client_secret.json` of the old server. `https://cloud.quantag-it.com:444/auth/google-auth-callback` must be an Authorized redirect URI of this client (Google Cloud Console) |
 
 ## 1. Containers
 
@@ -46,6 +51,7 @@ Secrets are files on the host, mounted read-only, never in the images or in git:
 # (owner uid 10004 = the user of the q3d container, nobody else can read it)
 sudo install -d -m 711 /opt/quantag/secrets
 sudo install -m 400 -o 10004 qiskit-ibm.json /opt/quantag/secrets/qiskit-ibm.json
+sudo install -m 400 -o 10008 client_secret.json /opt/quantag/secrets/client_secret.json   # gauth, uid 10008
 
 sudo apt-get install -y docker-compose-v2      # Docker is installed from the Ubuntu packages
 git clone https://github.com/quantag/qdb-qscore.git && cd qdb-qscore/docker
@@ -58,6 +64,9 @@ curl -s http://127.0.0.1:5036/health           # q3d {"status":0}
 curl -s http://127.0.0.1:5038/health           # guppy {"status":0}
 curl -s http://127.0.0.1:5040/health           # cudaq {"status":0,...}
 nc -z 127.0.0.1 5042 && echo qec              # qec has no /health
+curl -s http://127.0.0.1:5020/health           # gauth
+docker compose ps executor                     # healthy (no port: QSCore reaches it as executor:5000)
+docker compose exec qscore getent hosts executor # QSCore resolves the executor
 docker compose exec qscore sh -c 'cat /opt/qscore/VERSION; tail -3 qs-core.log.*'
 ```
 
@@ -72,7 +81,7 @@ sudo ss -tlnp | grep ':444 '                                       # apache2
 curl https://cloud.quantag-it.com:444/files/health                 # {"status":0}
 curl https://cloud.quantag-it.com:444/pyzx/health                  # {"status":0}
 curl https://cloud.quantag-it.com:444/transpile/samples             # the q3d samples
-curl -s -o /dev/null -w '%{http_code}\n' "https://cloud.quantag-it.com:444/auth/check_token_ready?login_token=x"   # not 5xx: the old server answers
+curl -s -o /dev/null -w '%{http_code}\n' "https://cloud.quantag-it.com:444/auth/check_token_ready?login_token=x"   # 404 {"status":"pending"}: gauth answers
 curl -s -o /dev/null -w '%{http_code}\n' https://cloud.quantag-it.com:444/api3/dec                                # 404: not public
 nc -vz cloud.quantag-it.com 5555                                   # succeeded
 ```
@@ -85,7 +94,7 @@ Install the extension build that uses cloud.quantag-it.com (1.0.43,
 `code --install-extension quantag-studio-1.0.43.vsix`) before publishing it. In
 VS Code: Debug and Run a QASM sample and a Qiskit sample
 (`sampleWorkspace/qiskit-tutorials`); log in (Quantag: Login) and try PyZX or Guppy once
-(PyZX, Guppy, CUDA-Q and QEC run here, login goes through this server to the old one); open the 3D view of a
+(all of them run here); open the 3D view of a
 circuit once (q3d, `/transpile`). On the server:
 `docker compose logs dapp | grep Session` shows the upload, `docker compose logs qscore`
 the session; the Debug Console shows `QSCORE v<version>`.

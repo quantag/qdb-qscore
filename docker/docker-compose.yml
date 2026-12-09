@@ -1,5 +1,5 @@
 # Backend of the VS Code extension in Docker: QSCore, dapp and the HTTP services moved from
-# the old server (pyzx, q3d, guppy, cudaq, qec).
+# the old server (pyzx, q3d, guppy, cudaq, qec, gauth, the Python executor).
 # Apache of the host is the reverse proxy and TLS (apache/quantag-debugger.conf).
 # Usage and the move from the old server: docker/README.md
 name: quantag-debugger
@@ -27,6 +27,8 @@ services:
       - dap:/var/dap
       - qscore-logs:/var/lib/qscore
       - ./qscore/QSCore.ini:/etc/qscore/QSCore.ini:ro
+    networks: [default, executor]
+    depends_on: [executor]
     mem_limit: 4g
 
   dapp:
@@ -108,6 +110,44 @@ services:
     cpus: 4
     pids_limit: 256
 
+  gauth:
+    <<: *defaults
+    build:
+      context: ..
+      dockerfile: docker/gauth/Dockerfile
+    image: quantag/gauth:local
+    ports:
+      - "127.0.0.1:5020:5020"   # only for Apache on this host (/auth)
+    environment:
+      GAUTH_REDIRECT_URI: https://cloud.quantag-it.com:444/auth/google-auth-callback
+    volumes:
+      # Google OAuth client, a file on the host, not in git: docker/README.md
+      - ${GAUTH_CLIENT_SECRET:-/opt/quantag/secrets/client_secret.json}:/app/client_secret.json:ro
+    mem_limit: 256m
+
+  executor:
+    <<: *defaults
+    build:
+      context: ..
+      dockerfile: docker/executor/Dockerfile
+    image: quantag/executor:local
+    # no ports: only QSCore calls it (http://executor:5000/dec in qscore/QSCore.ini)
+    networks: [executor]
+    volumes:
+      - executor-work:/app/work   # app.log and every executed script
+    # runs user code: no internet, read-only file system, limits
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+    mem_limit: 2g
+    cpus: 4
+    pids_limit: 256
+
+networks:
+  # internal: no route to the internet; only QSCore and the executor are on it
+  executor:
+    internal: true
+
 volumes:
   dap:           # upload sessions /var/dap/<session> (dapp writes, QSCore reads)
   qscore-logs:
@@ -115,3 +155,4 @@ volumes:
   pyzx-logs:     # app.log and every input / optimized QASM of /optimize
   pyzx-qasm:     # QASM of /rend
   guppy-logs:    # service.log and every uploaded source
+  executor-work: # app.log and scripts/ of the executor
