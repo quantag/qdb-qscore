@@ -11,7 +11,10 @@ version 1.0.43 the extension uses this server instead of cryspprod3 / node3:
 | `https://cloud.quantag-it.com:444/qscore-ws` | Apache, then the QSCore WebSocket (127.0.0.1:5556) |
 | `https://cloud.quantag-it.com:444/pyzx/...` | Apache, then container `pyzx` (127.0.0.1:5037, code `scripts/pyzx`) |
 | `https://cloud.quantag-it.com:444/transpile/...` | Apache, then container `q3d` (127.0.0.1:5036, code `scripts/q3d`) |
-| `https://cloud.quantag-it.com:444/auth`, `/guppy`, `/cudaq`, `/qec` | Apache, then the old server `https://cryspprod3.quantag-it.com:444/api10`, `/api17`, `/api19`, `/api22` (not moved yet) |
+| `https://cloud.quantag-it.com:444/guppy/...` | Apache, then container `guppy` (127.0.0.1:5038, code `scripts/guppy`) |
+| `https://cloud.quantag-it.com:444/cudaq/...` | Apache, then container `cudaq` (127.0.0.1:5040, code `scripts/cudaq-srv`) |
+| `https://cloud.quantag-it.com:444/qec/...` | Apache, then container `qec` (127.0.0.1:5042, code `scripts/qec_transform`) |
+| `https://cloud.quantag-it.com:444/auth` | Apache, then the old server `https://cryspprod3.quantag-it.com:444/api10` (not moved yet) |
 | anything else on `:444` | 404 |
 
 QSCore calls the Python executor on the old server directly
@@ -23,7 +26,12 @@ container. The extension does not change.
 
 Volumes: `dap` (upload sessions `/var/dap/<session>`, dapp writes and QSCore reads; both
 must be on this host), `qscore-logs` (`qs-core.log.<date>.txt`), `dapp-logs`, `pyzx-logs`
-(`app.log` and every input / optimized QASM), `pyzx-qasm`.
+(`app.log` and every input / optimized QASM), `pyzx-qasm`, `guppy-logs` (`service.log` and every
+uploaded source).
+
+guppy and cudaq run user code: their containers have no secrets and no shared volumes, and
+have memory, CPU and process limits. The cudaq and qec images are large (about 4 GB: the
+NVIDIA libraries of CUDA-Q); they run on the CPU (`qpp-cpu`), no GPU needed.
 
 Secrets are files on the host, mounted read-only, never in the images or in git:
 
@@ -47,6 +55,9 @@ docker compose ps                              # dapp "healthy"
 curl -s http://127.0.0.1:8150/health           # {"status":0}
 curl -s http://127.0.0.1:5037/health           # pyzx {"status":0}
 curl -s http://127.0.0.1:5036/health           # q3d {"status":0}
+curl -s http://127.0.0.1:5038/health           # guppy {"status":0}
+curl -s http://127.0.0.1:5040/health           # cudaq {"status":0,...}
+nc -z 127.0.0.1 5042 && echo qec              # qec has no /health
 docker compose exec qscore sh -c 'cat /opt/qscore/VERSION; tail -3 qs-core.log.*'
 ```
 
@@ -74,7 +85,7 @@ Install the extension build that uses cloud.quantag-it.com (1.0.43,
 `code --install-extension quantag-studio-1.0.43.vsix`) before publishing it. In
 VS Code: Debug and Run a QASM sample and a Qiskit sample
 (`sampleWorkspace/qiskit-tutorials`); log in (Quantag: Login) and try PyZX or Guppy once
-(PyZX runs here, Guppy goes through this server to the old one); open the 3D view of a
+(PyZX, Guppy, CUDA-Q and QEC run here, login goes through this server to the old one); open the 3D view of a
 circuit once (q3d, `/transpile`). On the server:
 `docker compose logs dapp | grep Session` shows the upload, `docker compose logs qscore`
 the session; the Debug Console shows `QSCORE v<version>`.

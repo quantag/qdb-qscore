@@ -1,5 +1,5 @@
 # Backend of the VS Code extension in Docker: QSCore, dapp and the HTTP services moved from
-# the old server (pyzx, q3d).
+# the old server (pyzx, q3d, guppy, cudaq, qec).
 # Apache of the host is the reverse proxy and TLS (apache/quantag-debugger.conf).
 # Usage and the move from the old server: docker/README.md
 name: quantag-debugger
@@ -68,9 +68,50 @@ services:
       - ${Q3D_IBM_ACCOUNT:-/opt/quantag/secrets/qiskit-ibm.json}:/home/q3d/.qiskit/qiskit-ibm.json:ro
     mem_limit: 1g
 
+  guppy:
+    <<: *defaults
+    build:
+      context: ..
+      dockerfile: docker/guppy/Dockerfile
+    image: quantag/guppy:local
+    ports:
+      - "127.0.0.1:5038:5038"   # only for Apache on this host (/guppy)
+    volumes:
+      - guppy-logs:/app/logs
+    # runs user code: limits
+    mem_limit: 1g
+    cpus: 2
+    pids_limit: 256
+
+  cudaq:
+    <<: *defaults
+    build:
+      context: ..
+      dockerfile: docker/cudaq/Dockerfile
+    image: quantag/cudaq:local
+    ports:
+      - "127.0.0.1:5040:5040"   # only for Apache on this host (/cudaq)
+    # runs user code: limits
+    mem_limit: 4g
+    cpus: 4
+    pids_limit: 256
+
+  qec:
+    <<: *defaults
+    build:
+      context: ..
+      dockerfile: docker/qec/Dockerfile
+    image: quantag/qec:local
+    ports:
+      - "127.0.0.1:5042:5042"   # only for Apache on this host (/qec)
+    mem_limit: 4g
+    cpus: 4
+    pids_limit: 256
+
 volumes:
   dap:           # upload sessions /var/dap/<session> (dapp writes, QSCore reads)
   qscore-logs:
   dapp-logs:
   pyzx-logs:     # app.log and every input / optimized QASM of /optimize
   pyzx-qasm:     # QASM of /rend
+  guppy-logs:    # service.log and every uploaded source
