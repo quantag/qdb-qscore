@@ -17,9 +17,12 @@ RUN pip install --no-cache-dir -r reqs-server2.txt gunicorn==23.0.0
 
 COPY scripts/qdb-decom/server2.py .
 
-# server2.py writes app.log and scripts/script<time>.py to the current folder: /app/work (volume)
-RUN useradd --system --uid 10009 --no-create-home --shell /usr/sbin/nologin executor \
- && mkdir -p /app/work/scripts && chown -R executor /app/work
+# server2.py writes app.log and scripts/script<time>.py to the current folder: /app/work (volume).
+# Programs write circuit images and TKET HTML renders to /var/dap/images/<session>.png|.html
+# (only this subfolder of the volume "dap" is mounted), which dapp serves to the extension.
+# uid 10001 = dapp, the owner of that folder.
+RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin executor \
+ && mkdir -p /app/work/scripts /var/dap/images && chown -R executor /app/work /var/dap
 USER executor
 WORKDIR /app/work
 

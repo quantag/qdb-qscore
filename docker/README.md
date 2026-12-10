@@ -20,7 +20,9 @@ version 1.0.43 the extension uses this server instead of cryspprod3 / node3:
 QSCore calls the Python executor (container `executor`, code `scripts/qdb-decom/server2.py`) over
 the internal Docker network `executor` (`python.exec.endpoint=http://executor:5000/dec` in
 `qscore/QSCore.ini`). The executor runs user code: it has no published port, no internet
-access (`internal: true`), a read-only file system and limits.
+access (`internal: true`), a read-only file system and limits. It writes circuit images and TKET
+HTML renders to `/var/dap/images` (only that subfolder of the volume `dap` is mounted; dapp serves
+them to the extension), so it runs as uid 10001 like dapp.
 
 Nothing goes to the old server (cryspprod3) any more; older extension versions still use it.
 

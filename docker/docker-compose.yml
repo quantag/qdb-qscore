@@ -140,7 +140,13 @@ services:
       QISKIT_PARALLEL: "FALSE"
       OMP_NUM_THREADS: "2"
     volumes:
-      - executor-work:/app/work   # app.log and every executed script
+      - executor-data:/app/work   # app.log and every executed script
+      # circuit images / TKET HTML for dapp: only images/ of "dap", not the upload sessions
+      - type: volume
+        source: dap
+        target: /var/dap/images
+        volume:
+          subpath: images
     # runs user code: no internet, read-only file system, limits
     read_only: true
     tmpfs:
@@ -161,4 +167,4 @@ volumes:
   pyzx-logs:     # app.log and every input / optimized QASM of /optimize
   pyzx-qasm:     # QASM of /rend
   guppy-logs:    # service.log and every uploaded source
-  executor-work: # app.log and scripts/ of the executor
+  executor-data: # app.log and scripts/ of the executor (executor-work: old, owned by uid 10009)
