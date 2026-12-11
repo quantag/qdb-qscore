@@ -141,7 +141,10 @@ services:
       OMP_NUM_THREADS: "2"
     volumes:
       - executor-data:/app/work   # app.log and every executed script
-      # circuit images / TKET HTML for dapp: only images/ of "dap", not the upload sessions
+      # upload sessions, read-only: the debug bridge runs the program from its file
+      # (/var/dap/<session>/..., local imports and data files of the project)
+      - dap:/var/dap:ro
+      # circuit images / TKET HTML for dapp: images/ of "dap" writable
       - type: volume
         source: dap
         target: /var/dap/images
@@ -150,8 +153,8 @@ services:
     # runs user code: no internet, read-only file system, limits
     read_only: true
     tmpfs:
-      - /tmp:size=256m
-    mem_limit: 2g
+      - /tmp:size=512m    # HOME, matplotlib and CUDA-Q caches
+    mem_limit: 4g         # up to 8 programs at a time, each a python with qiskit / cudaq
     cpus: 4
     pids_limit: 256
 

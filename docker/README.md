@@ -17,12 +17,20 @@ version 1.0.43 the extension uses this server instead of cryspprod3 / node3:
 | `https://cloud.quantag-it.com:444/auth/...` | Apache, then container `gauth` (127.0.0.1:5020, code `scripts/gauth`) |
 | anything else on `:444` | 404 |
 
-QSCore calls the Python executor (container `executor`, code `scripts/qdb-decom/server2.py`) over
+QSCore calls the Python executor (container `executor`, code `scripts/qdb-decom/app.py`, the same
+executor as in Coder workspaces) over
 the internal Docker network `executor` (`python.exec.endpoint=http://executor:5000/dec` in
 `qscore/QSCore.ini`). The executor runs user code: it has no published port, no internet
-access (`internal: true`), a read-only file system and limits. It writes circuit images and TKET
-HTML renders to `/var/dap/images` (only that subfolder of the volume `dap` is mounted; dapp serves
-them to the extension), so it runs as uid 10001 like dapp.
+access (`internal: true`), a read-only file system and limits. Every program runs in its own
+python process (`QDB_DECOM_DEFAULT_ENV=/opt/venv`) and is killed after 170 s
+(`QDB_DECOM_TIMEOUT`; QSCore waits 180 s). Packages: `scripts/qdb-decom/reqs-desktop.txt`, the
+versions of the Studio samples (qiskit 2.5.2, CUDA-Q 0.16): Qiskit, Tket and CUDA-Q (Python)
+programs debug on the desktop like in Studio IDE. CUDA-Q C++ (`.cpp`) is translated to OpenQASM
+inside the QSCore container (`cudaq-cpp-qasm` with the CUDA-Q tools in `/opt/cudaq`,
+`cpp.qasm.tool` in `qscore/QSCore.ini`; compile only, the program does not run), as in Studio IDE. It reads the upload sessions (`dap`,
+read-only: the program runs from its file, with its local imports and data files) and writes
+circuit images and TKET HTML renders to `/var/dap/images` (dapp serves them to the extension),
+so it runs as uid 10001 like dapp.
 
 Nothing goes to the old server (cryspprod3) any more; older extension versions still use it.
 
@@ -57,7 +65,7 @@ sudo install -m 400 -o 10008 client_secret.json /opt/quantag/secrets/client_secr
 
 sudo apt-get install -y docker-compose-v2      # Docker is installed from the Ubuntu packages
 git clone https://github.com/quantag/qdb-qscore.git && cd qdb-qscore/docker
-docker compose build                           # QSCore compiles for ~10 minutes the first time
+docker compose build                           # QSCore compiles for ~10 minutes the first time (+ CUDA-Q tools, ~1.6 GB download)
 docker compose up -d
 docker compose ps                              # dapp "healthy"
 curl -s http://127.0.0.1:8150/health           # {"status":0}

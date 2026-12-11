@@ -1,0 +1,464 @@
+#!/usr/bin/env python3
+"""cudaq-cpp-qasm: translate a CUDA-Q C++ kernel to OpenQASM 2.0 for the QSCore debugger.
+
+Usage: cudaq-cpp-qasm [--kernel NAME] FILE.cpp
+
+Prints one JSON object to stdout:
+  {"status": 0, "kernel": ..., "qasm": "...", "lines": [...], "qubits": N, "warnings": [...]}
+  {"status": 1, "error": "..."}
+"lines" has one entry per line of "qasm": the 1-based line of FILE.cpp that produced
+the QASM line, or 0 for declarations. Nothing of the program is executed.
+
+Pipeline (CUDA-Q tools from CUDAQ_PATH, default /opt/cudaq):
+  cudaq-quake FILE.cpp            C++ -> Quake (kernels marked __qpu__ / struct operator() __qpu__)
+  cudaq-opt <passes>              inline called kernels, unroll loops, fold constants
+  (this script)                   Quake of the entry kernel -> OpenQASM 2.0 + source lines
+The QASM is produced here, not with cudaq-translate, to keep full-precision angles,
+one measurement per qubit and the source line of every gate.
+"""
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+
+CUDAQ_PATH = os.environ.get("CUDAQ_PATH", "/opt/cudaq")
+TIMEOUT = int(os.environ.get("CUDAQ_CPP_QASM_TIMEOUT", "180"))
+OPT_PASSES = [
+    "--lambda-lifting", "--apply-op-specialization", "--inline", "--canonicalize",
+    "--memtoreg=quantum=false", "--canonicalize", "--cc-loop-unroll", "--canonicalize", "--cse",
+    "--mlir-print-debuginfo",
+]
+
+
+class TranslationError(Exception):
+    pass
+
+
+def tool(name):
+    return os.path.join(CUDAQ_PATH, "bin", name)
+
+
+def run(cmd, stdin=None, cwd=None):
+    try:
+        p = subprocess.run(cmd, input=stdin, cwd=cwd, capture_output=True, text=True, timeout=TIMEOUT)
+    except FileNotFoundError:
+        raise TranslationError("CUDA-Q C++ tools not found in %s" % CUDAQ_PATH)
+    except subprocess.TimeoutExpired:
+        raise TranslationError("%s timed out after %d s" % (os.path.basename(cmd[0]), TIMEOUT))
+    return p
+
+
+def compiler_messages(stderr):
+    noise = ("algorithmic primitives will change", "PLEASE submit a bug report", "Stack dump")
+    lines = [l for l in stderr.splitlines() if l.strip() and not any(n in l for n in noise)]
+    return "\n".join(lines[:40])
+
+
+# ---------------------------------------------------------------------------
+# Quake -> MLIR text parsing (the subset produced by the passes above)
+# ---------------------------------------------------------------------------
+
+LOC_DEF = re.compile(r"^(#loc\d*)\s*=\s*loc\((.*)\)\s*$")
+FILE_LOC = re.compile(r'^"([^"]*)":(\d+):(\d+)')
+
+
+class Locations:
+    def __init__(self, text, main_file):
+        self.defs = {}
+        for line in text.splitlines():
+            m = LOC_DEF.match(line.strip())
+            if m:
+                self.defs[m.group(1)] = m.group(2)
+        self.main_base = os.path.basename(main_file)
+        self.main_real = os.path.realpath(main_file)
+        self.cache = {}
+
+    def is_main(self, path):
+        return os.path.basename(path) == self.main_base and (
+            not os.path.isabs(path) or os.path.realpath(path) == self.main_real)
+
+    def chain(self, body, depth=0):
+        """File locations of a loc() body, innermost first."""
+        if depth > 50:
+            return []
+        body = body.strip()
+        if body.startswith("#loc"):
+            ref = re.match(r"(#loc\d*)", body).group(1)
+            if ref not in self.defs:
+                return []
+            return self.chain(self.defs[ref], depth + 1)
+        m = FILE_LOC.match(body)
+        if m:
+            return [(m.group(1), int(m.group(2)))]
+        m = re.match(r"^callsite\((.*) at (.*)\)$", body)
+        if m:
+            return self.chain(m.group(1), depth + 1) + self.chain(m.group(2), depth + 1)
+        m = re.match(r"^fused(?:<[^>]*>)?\[(.*)\]$", body)
+        if m:
+            out = []
+            for part in split_top(m.group(1)):
+                out += self.chain(part, depth + 1)
+            return out
+        m = re.match(r'^"[^"]*"\((.*)\)$', body)  # named location
+        if m:
+            return self.chain(m.group(1), depth + 1)
+        return []
+
+    def line_of(self, op_line):
+        """Line in the main file for an operation (innermost location in the main file)."""
+        m = re.search(r"loc\((.*)\)\s*$", op_line)
+        if not m:
+            return 0
+        key = m.group(1)
+        if key not in self.cache:
+            line = 0
+            for path, num in self.chain(key):
+                if self.is_main(path):
+                    line = num
+                    break
+            self.cache[key] = line
+        return self.cache[key]
+
+
+def split_top(text):
+    """Split by commas that are not inside brackets/parentheses."""
+    out, depth, cur = [], 0, ""
+    for ch in text:
+        if ch in "([<{":
+            depth += 1
+        elif ch in ")]>}":
+            depth -= 1
+        if ch == "," and depth == 0:
+            out.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    if cur.strip():
+        out.append(cur.strip())
+    return out
+
+
+FUNC_RE = re.compile(r"^\s*func\.func\s+(?:private\s+)?@([\w.$]+)\((.*?)\)\s*(?:->\s*[^{]*?)?\s*(?:attributes\s*\{(.*)\})?\s*\{\s*$")
+
+
+def kernel_name(symbol):
+    name = symbol[len("__nvqpp__mlirgen__"):]
+    if name.startswith("function_"):
+        name = name[len("function_"):]
+    return name.split(".")[0]
+
+
+def find_kernels(text):
+    """Entry kernels: {name: (symbol, has_args, body_lines)}"""
+    kernels = {}
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        m = FUNC_RE.match(lines[i])
+        if m and m.group(1).startswith("__nvqpp__mlirgen__") and "cudaq-entrypoint" in (m.group(3) or ""):
+            body = []
+            i += 1
+            while i < len(lines) and not re.match(r"^  \}", lines[i]):
+                body.append(lines[i])
+                i += 1
+            args = re.sub(r"loc\([^)]*\)", "", m.group(2)).strip()
+            kernels[kernel_name(m.group(1))] = (m.group(1), bool(args), body)
+        i += 1
+    return kernels
+
+
+def kernel_hint(source):
+    """Kernel passed to cudaq::sample/observe/run/get_state/draw in main()."""
+    m = re.search(r"cudaq::(?:sample|sample_async|observe|observe_async|run|run_async|get_state|draw)\s*\(([^;]*)", source)
+    if not m:
+        return []
+    return re.findall(r"\b([A-Za-z_]\w*)\s*(?:\{\s*\}|\(\s*\))?", m.group(1))
+
+
+# ---------------------------------------------------------------------------
+# Quake -> OpenQASM 2.0
+# ---------------------------------------------------------------------------
+
+OP_RE = re.compile(
+    r"^(?:(%[\w.]+)\s*=\s*)?quake\.(\w+)(<adj>)?\s*"
+    r"(?:\(([^)]*)\))?\s*"           # parameters
+    r"(?:\[([^\]]*)\])?\s*"          # controls
+    r"(.*?)\s*(?:name\s+\"[^\"]*\"\s*)?(?:neg\s*\[([^\]]*)\]\s*)?$"   # targets
+)
+
+
+def op_text(line):
+    """Operation without its trailing location and type signature."""
+    line = re.sub(r"\s*loc\(.*\)\s*$", "", line)
+    parts = re.split(r"\s:\s", line, maxsplit=1)
+    return parts[0].strip()
+
+
+def fmt(x):
+    return repr(float(x))
+
+
+class Translator:
+    def __init__(self, body, locs):
+        self.body = body
+        self.locs = locs
+        self.consts = {}
+        self.vals = {}      # SSA name -> list of qubit indices
+        self.nq = 0
+        self.ncl = 0
+        self.out = []       # (qasm line, source line)
+
+    def emit(self, text, line):
+        self.out.append((text, line))
+
+    def qubits(self, operand):
+        operand = operand.strip()
+        if operand not in self.vals:
+            raise TranslationError("unsupported qubit value %s" % operand)
+        return self.vals[operand]
+
+    def number(self, operand):
+        operand = operand.strip()
+        if operand in self.consts:
+            return self.consts[operand]
+        raise TranslationError("gate parameter %s is not a constant (kernel arguments and "
+                               "run-time values are not supported in the debugger)" % operand)
+
+    def index(self, text):
+        text = text.strip()
+        if re.fullmatch(r"-?\d+", text):
+            return int(text)
+        return int(self.number(text))
+
+    def run(self):
+        for raw in self.body:
+            line = raw.strip()
+            if not line or line.startswith("return") or line.startswith("}"):
+                continue
+            src = self.locs.line_of(line)
+            m = re.match(r"^(%[\w.]+)\s*=\s*arith\.constant\s+([^:]+?)\s*:\s*(\w+)", line)
+            if m:
+                v = m.group(2)
+                if v in ("true", "false"):
+                    self.consts[m.group(1)] = 1.0 if v == "true" else 0.0
+                else:
+                    try:
+                        self.consts[m.group(1)] = float(v) if not v.lower().startswith("0x") else float.fromhex(v)
+                    except ValueError:
+                        pass
+                continue
+            if line.startswith("cc.") or re.match(r"^%[\w.]+\s*=\s*cc\.", line):
+                if "cc.loop" in line or "cc.if" in line or "cf." in line:
+                    raise TranslationError("the kernel has loops or branches that cannot be resolved at "
+                                           "compile time (line %d)" % src)
+                continue  # classical bookkeeping (casts, stores of measurement results, ...)
+            if line.startswith("func.call") or re.match(r"^%[\w.]+\s*=\s*func\.call", line):
+                raise TranslationError("call to a kernel that could not be inlined (line %d)" % src)
+            if line.startswith("arith.") or re.match(r"^%[\w.]+\s*=\s*(arith|math)\.", line):
+                raise TranslationError("run-time arithmetic in the kernel is not supported in the "
+                                       "debugger (line %d)" % src)
+            m = OP_RE.match(op_text(line))
+            if not m:
+                if "quake." in line:
+                    raise TranslationError("unsupported operation at line %d: %s" % (src, line.split(":")[0]))
+                continue
+            self.op(m, src)
+        return self.result()
+
+    def op(self, m, src):
+        res, name, adj, params, ctrls, targets, neg = m.groups()
+        targets = [t for t in split_top(targets) if t]
+        if name == "alloca":
+            mm = re.search(r"!quake\.veq<(\d+)>", m.string)
+            n = int(mm.group(1)) if mm else 1
+            if not mm and "!quake.ref" not in m.string and m.string.strip().endswith("alloca"):
+                pass
+            elif not mm and "!quake.ref" not in m.string:
+                raise TranslationError("qubit allocation with a run-time size is not supported (line %d)" % src)
+            self.vals[res] = list(range(self.nq, self.nq + n))
+            self.nq += n
+            return
+        if name == "extract_ref":
+            mm = re.match(r"(%[\w.]+)\[([^\]]+)\]", targets[0] if targets else "")
+            if not mm:
+                raise TranslationError("unsupported extract_ref (line %d)" % src)
+            base = self.qubits(mm.group(1))
+            self.vals[res] = [base[self.index(mm.group(2))]]
+            return
+        if name in ("relax_size", "concat"):
+            qs = []
+            for t in targets:
+                qs += self.qubits(t)
+            self.vals[res] = qs
+            return
+        if name == "subveq":
+            parts = targets
+            base = self.qubits(parts[0])
+            lo, hi = self.index(parts[1]), self.index(parts[2])
+            self.vals[res] = base[lo:hi + 1]
+            return
+        if name in ("dealloc", "discriminate", "sink", "null_wire"):
+            return
+        if name in ("mz", "mx", "my"):
+            for t in targets:
+                for q in self.qubits(t):
+                    if name == "mx":
+                        self.emit("h q[%d];" % q, src)
+                    elif name == "my":
+                        self.emit("sdg q[%d];" % q, src)
+                        self.emit("h q[%d];" % q, src)
+                    self.emit("measure q[%d] -> c[%d];" % (q, self.ncl), src)
+                    self.ncl += 1
+            return
+        if name == "reset":
+            for t in targets:
+                for q in self.qubits(t):
+                    self.emit("reset q[%d];" % q, src)
+            return
+        p = [self.number(x) for x in split_top(params)] if params else []
+        c = []
+        for x in split_top(ctrls or ""):
+            c += self.qubits(x)
+        t = []
+        for x in targets:
+            t += self.qubits(x)
+        negated = []
+        if neg:
+            flags = [f.strip() == "true" for f in neg.split(",")]
+            negated = [q for q, f in zip(c, flags) if f]
+        for q in negated:
+            self.emit("x q[%d];" % q, src)
+        self.gate(name, bool(adj), p, c, t, src)
+        for q in negated:
+            self.emit("x q[%d];" % q, src)
+
+    def gate(self, name, adj, p, c, t, src):
+        q = lambda i: "q[%d]" % i
+        k = len(c)
+        if name in ("rx", "ry", "rz", "r1") and adj:
+            p = [-p[0]]
+        if name == "u3" and adj:
+            p = [-p[0], -p[2], -p[1]]
+        if name in ("s", "t") and adj:
+            name += "dg"
+        if name == "swap":
+            if k == 0:
+                return self.emit("swap %s, %s;" % (q(t[0]), q(t[1])), src)
+            if k == 1:
+                return self.emit("cswap %s, %s, %s;" % (q(c[0]), q(t[0]), q(t[1])), src)
+            raise TranslationError("swap with %d controls is not supported (line %d)" % (k, src))
+        if len(t) != 1:
+            # broadcast of a single-qubit gate over a register
+            if k == 0 and name in ("h", "x", "y", "z", "s", "t", "sdg", "tdg"):
+                for i in t:
+                    self.emit("%s %s;" % (name, q(i)), src)
+                return
+            raise TranslationError("%s on %d targets is not supported (line %d)" % (name, len(t), src))
+        tq = q(t[0])
+        if k == 0:
+            if name in ("h", "x", "y", "z", "s", "t", "sdg", "tdg"):
+                return self.emit("%s %s;" % (name, tq), src)
+            if name in ("rx", "ry", "rz"):
+                return self.emit("%s(%s) %s;" % (name, fmt(p[0]), tq), src)
+            if name == "r1":
+                return self.emit("u1(%s) %s;" % (fmt(p[0]), tq), src)
+            if name == "u3":
+                return self.emit("u3(%s,%s,%s) %s;" % (fmt(p[0]), fmt(p[1]), fmt(p[2]), tq), src)
+        elif k == 1:
+            cq = q(c[0])
+            simple = {"x": "cx", "y": "cy", "z": "cz", "h": "ch"}
+            if name in simple:
+                return self.emit("%s %s, %s;" % (simple[name], cq, tq), src)
+            phase = {"s": math.pi / 2, "t": math.pi / 4, "sdg": -math.pi / 2, "tdg": -math.pi / 4}
+            if name in phase:
+                return self.emit("cu1(%s) %s, %s;" % (fmt(phase[name]), cq, tq), src)
+            if name == "rz":
+                return self.emit("crz(%s) %s, %s;" % (fmt(p[0]), cq, tq), src)
+            if name == "r1":
+                return self.emit("cu1(%s) %s, %s;" % (fmt(p[0]), cq, tq), src)
+            if name == "rx":
+                return self.emit("cu3(%s,%s,%s) %s, %s;" % (fmt(p[0]), fmt(-math.pi / 2), fmt(math.pi / 2), cq, tq), src)
+            if name == "ry":
+                return self.emit("cu3(%s,0,0) %s, %s;" % (fmt(p[0]), cq, tq), src)
+            if name == "u3":
+                return self.emit("cu3(%s,%s,%s) %s, %s;" % (fmt(p[0]), fmt(p[1]), fmt(p[2]), cq, tq), src)
+        elif k == 2:
+            a, b = q(c[0]), q(c[1])
+            if name == "x":
+                return self.emit("ccx %s, %s, %s;" % (a, b, tq), src)
+            if name == "z":
+                self.emit("h %s;" % tq, src)
+                self.emit("ccx %s, %s, %s;" % (a, b, tq), src)
+                return self.emit("h %s;" % tq, src)
+        raise TranslationError("%s%s is not supported in the debugger (line %d)"
+                               % (name, " with %d controls" % k if k else "", src))
+
+    def result(self):
+        head = ["OPENQASM 2.0;", 'include "qelib1.inc";', "qreg q[%d];" % max(self.nq, 1)]
+        if self.ncl:
+            head.append("creg c[%d];" % self.ncl)
+        lines = head + [g for g, _ in self.out]
+        src = [0] * len(head) + [s for _, s in self.out]
+        return "\n".join(lines) + "\n", src
+
+
+def translate(path, kernel=None):
+    path = os.path.abspath(path)
+    if not os.path.isfile(path):
+        raise TranslationError("file not found: %s" % path)
+    source = open(path, encoding="utf-8", errors="replace").read()
+    cwd = os.path.dirname(path)
+
+    quake = run([tool("cudaq-quake"), os.path.basename(path)], cwd=cwd)
+    if quake.returncode != 0 or "func.func" not in quake.stdout:
+        raise TranslationError("C++ compilation failed:\n" + compiler_messages(quake.stderr))
+    opt = run([tool("cudaq-opt")] + OPT_PASSES, stdin=quake.stdout, cwd=cwd)
+    if opt.returncode != 0:
+        raise TranslationError("CUDA-Q optimizer failed:\n" + compiler_messages(opt.stderr))
+
+    kernels = find_kernels(opt.stdout)
+    if not kernels:
+        raise TranslationError("no CUDA-Q kernel (__qpu__) found in the file")
+    if kernel:
+        if kernel not in kernels:
+            raise TranslationError("kernel '%s' not found (kernels: %s)" % (kernel, ", ".join(kernels)))
+        name = kernel
+    else:
+        hinted = [n for n in kernel_hint(source) if n in kernels]
+        free = [n for n, k in kernels.items() if not k[1]]
+        name = hinted[0] if hinted else (free[-1] if free else list(kernels)[-1])
+    if kernels[name][1]:
+        raise TranslationError("kernel '%s' has parameters; the debugger needs a kernel without parameters" % name)
+
+    locs = Locations(opt.stdout, path)
+    tr = Translator(kernels[name][2], locs)
+    qasm, lines = tr.run()
+    warnings = []
+    if not any(lines):
+        warnings.append("no source lines found for the gates")
+    return {"status": 0, "kernel": name, "qasm": qasm, "lines": lines,
+            "qubits": tr.nq, "warnings": warnings}
+
+
+def main(argv):
+    args = argv[1:]
+    kernel = None
+    if len(args) >= 2 and args[0] == "--kernel":
+        kernel, args = args[1], args[2:]
+    if len(args) != 1:
+        print(json.dumps({"status": 1, "error": "usage: cudaq-cpp-qasm [--kernel NAME] FILE.cpp"}))
+        return 2
+    try:
+        out = translate(args[0], kernel)
+    except TranslationError as e:
+        out = {"status": 1, "error": str(e)}
+    except Exception as e:  # never print a traceback instead of JSON
+        out = {"status": 1, "error": "internal error: %s: %s" % (type(e).__name__, e)}
+    print(json.dumps(out))
+    return 0 if out["status"] == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -34,7 +34,10 @@ def dec():
         logging.info(f"Incoming script:\n{decoded_text}")
 
         # Optional env parameter: folder of venv, for example "../.venv"
-        env_folder = data.get("env")
+        # Desktop sessions (QSCore on the server, docker/executor) send no env: with
+        # QDB_DECOM_DEFAULT_ENV set they also run in a separate python (CUDA-Q needs a file,
+        # the timeout applies, no state shared between programs)
+        env_folder = data.get("env") or os.environ.get("QDB_DECOM_DEFAULT_ENV")
 
         # --------------------------------------------------------------
         # Case 1: no env provided -> keep old behavior with in-process exec
