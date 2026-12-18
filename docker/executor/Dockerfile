@@ -16,11 +16,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
 COPY scripts/qdb-decom/reqs-desktop.txt /opt/reqs-desktop.txt
 RUN python -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r /opt/reqs-desktop.txt
 
-# QNative (C programs with QNative circuits, POST /qnative): the Linux release from
+# QNative (C programs with QNative circuits, POST /qnative, and gdbserver for QSCore's gdb server,
+# POST /gdbserver): the Linux release from
 # github.com/quantag/qnative-releases in /opt/qnative, gcc to build the program and gdb to run it
 # (qarm-debug --qasm needs QNative 1.20 or newer). QNATIVE_VERSION: a tag (v1.20.0) or "latest".
 ARG QNATIVE_VERSION=latest
-RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev gdb curl ca-certificates \
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev gdb gdbserver curl ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
  && case "$(uname -m)" in aarch64|arm64) arch=aarch64 ;; *) arch=x86_64 ;; esac \
  && if [ "$QNATIVE_VERSION" = latest ]; then \

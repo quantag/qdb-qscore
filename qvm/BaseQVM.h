@@ -20,6 +20,9 @@ public:
 	virtual std::vector<int> getInstructionQasmLines() const;
 	void setWSSession(WSSession* wsSession);
 
+	std::string findProgramFile(const std::string& fileName, const std::string& sessionId,
+		LaunchStatus& status, std::string& projectRoot, int& ret);
+
 	int prepareSource(const std::string& fileName,
 		const std::string& sessionId,
 		LaunchStatus& status,

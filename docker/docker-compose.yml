@@ -23,6 +23,9 @@ services:
     ports:
       - "${QSCORE_DAP_PORT:-5555}:5555"   # DAP: the VS Code extension connects to cloud.quantag-it.com:5555
       - "${QSCORE_WS_PORT:-5556}:5556"    # WebSocket link (also behind Apache as /qs)
+      # gdb server (GdbGateway): one port per session, "target remote cloud.quantag-it.com:<port>";
+      # the range must be gdb.ports of qscore/QSCore.ini and open in the firewall
+      - "5560-5579:5560-5579"
     volumes:
       - dap:/var/dap
       - qscore-logs:/var/lib/qscore

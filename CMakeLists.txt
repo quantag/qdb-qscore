@@ -128,6 +128,7 @@ set(Source_Files
     "processors/TketProcessor.cpp"
     "processors/CudaQProcessor.cpp"
     "RestClient.cpp"
+    "GdbGateway.cpp"
     "SessionStorage.cpp"
     "ws/WSServer.cpp"
     "ws/WSListener.cpp"

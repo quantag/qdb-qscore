@@ -30,6 +30,7 @@
 
 #include "Version.h"
 #include "LaunchProgress.h"
+#include "GdbGateway.h"
 
 #ifdef ENABLE_CUDAQ
 #include "qvm/CudaQVM.h"
@@ -393,7 +394,11 @@ int main(int argc, char *argv[]) {
         Event configured;
         Event terminate;
 
-        LOGI("== DAP client CONNECTED ==");
+        // the address the client connects from: the only one its gdb server accepts (GdbGateway)
+        const std::string clientAddress = socket->peerAddress();
+        LOGI("== DAP client CONNECTED == [%s]", clientAddress.c_str());
+        GdbGateway gdbGateway;
+        bool gdbServerMode = false;
 
         auto session = dap::Session::create(&cfg);
         // Event handlers from the Debugger.
@@ -837,6 +842,34 @@ int main(int argc, char *argv[]) {
             session->debugger->getQVM()->setProgramRelative(req.programRelative.value(""));
             bool isRun = req.noDebug.has_value();
             LaunchStatus status;
+
+            // A gdb server instead of the simulator: the program runs on the executor under gdbserver and
+            // QSCore passes the gdb remote protocol through one of its public ports (GdbGateway)
+            if (req.gdbServer.value(false)) {
+                gdbServerMode = true;
+                BaseQVM* base = dynamic_cast<BaseQVM*>(session->debugger->getQVM());
+                std::string projectRoot, error;
+                int found = ERR_OK, port = 0;
+                std::string file = base ? base->findProgramFile(req.program.value(), session->getSessionId(), status,
+                    projectRoot, found) : std::string();
+                if (file.empty() || found == ERR_DEMOFILE) {
+                    error = "the program " + Utils::getShortName(req.program.value()) + " is not on the server";
+                }
+                else if (!Utils::containsQNativeCKeywords(Utils::loadFile(file))) {
+                    error = "the gdb server is for C programs with QNative circuits (#include \"qarm.h\")";
+                }
+                else {
+                    session->sendOutputMessage("Building " + Utils::getShortName(file) + " and starting it under gdbserver ...");
+                    if (gdbGateway.start(&cfg, file, clientAddress, port, error) == 0) {
+                        session->sendOutputMessage(gdbGateway.instructions(cfg.getGdbHost(), port,
+                            Utils::getShortName(file)));
+                        return dap::LaunchResponse();
+                    }
+                }
+                session->sendOutputMessage("Error: " + error);
+                LOGE("gdb server: %s", error.c_str());
+                return dap::LaunchResponse();
+            }
             // Launching runs a Python program on the executor first, which can take a
             // minute: report the progress so the Debug Console does not stay empty
             LaunchProgress progress([&](const std::string& text) { session->sendOutputMessage(text); },
@@ -920,12 +953,16 @@ int main(int argc, char *argv[]) {
         LOGI("== before debugger->pause()");
         // Start the debugger in a paused state.
         // This sends a stopped event to the client.
-        session->debugger->pause();
+        // (A gdb server session has nothing to step here: it runs until the client stops it.)
+        if (!gdbServerMode) {
+            session->debugger->pause();
+        }
         LOGI("== before terminate.wait()");
 
         // Block until we receive a 'terminateDebuggee' request or encounter a
         // session error.
         terminate.wait();
+        gdbGateway.stop();
         LOGI("== DAP client DISCONNECTED ==");
 
         sessions.removeLater(session->getSessionId());

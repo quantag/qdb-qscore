@@ -17,7 +17,8 @@
 
 #include <stddef.h>  // size_t
 #include <stdio.h>   // FILE
-#include <memory>    // std::unique_ptr
+#include <memory>
+#include <string>    // std::unique_ptr
 #include <utility>   // std::pair
 
 namespace dap {
@@ -54,6 +55,9 @@ class Writer : virtual public Closable {
 // ReaderWriter is an interface that combines the Reader and Writer interfaces.
 class ReaderWriter : public Reader, public Writer {
  public:
+  // The address of the other end of a network connection ("" when unknown or not a socket)
+  virtual std::string peerAddress() const { return std::string(); }
+
   // create() returns a ReaderWriter that delegates the interface methods on to
   // the provided Reader and Writer.
   // isOpen() returns true if the Reader and Writer both return true for
