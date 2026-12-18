@@ -1203,6 +1203,9 @@ struct LaunchRequest : public Request {
   optional<string> sessionId;
   // Quantag: path of the program from the project root (the uploaded files keep it)
   optional<string> programRelative;
+  // Quantag: instead of stepping on the simulator, start the program (C with QNative circuits) under a gdb
+  // server that any gdb can connect to (GdbGateway)
+  optional<boolean> gdbServer;
 };
 
 DAP_DECLARE_STRUCT_TYPEINFO(LaunchRequest);

@@ -213,5 +213,109 @@ def qnative():
         logging.exception("An error occurred in /qnative")
         return jsonify({"status": 1, "error": str(e)}), 200
 
+
+# ---------------------------------------------------------------------------------------------
+# QSCore as a gdb server (GdbGateway in QSCore): the program is built with qarm-cc --debug and
+# started under gdbserver on a port of this container; QSCore passes the gdb remote protocol from
+# its public port through to it. gdbserver serves one connection (--once) and ends after
+# "timeout" seconds; /gdbserver/stop ends it before.
+#   POST /gdbserver {"path", "port"?: the same port again, "timeout"?} -> {"status": 0, "port"}
+#   POST /gdbserver/stop {"port"} -> {"status": 0}
+GDBSERVER = os.environ.get("QNATIVE_GDBSERVER", "gdbserver")
+QNATIVE_CC = os.environ.get("QNATIVE_CC", "qarm-cc")
+GDB_PORTS = range(7100, 7200)
+GDB_DIR = os.path.join(os.environ.get("TMPDIR", "/tmp"), "gdbserver")
+
+
+def _pid_file(port):
+    return os.path.join(GDB_DIR, "%d.pid" % port)
+
+
+def _stop_gdbserver(port):
+    import signal
+    try:
+        with open(_pid_file(port)) as f:
+            pid = int(f.read().strip())
+        os.killpg(pid, signal.SIGKILL)
+    except (OSError, ValueError):
+        pass
+    try:
+        os.unlink(_pid_file(port))
+    except OSError:
+        pass
+
+
+def _port_free(port):
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        s.bind(("0.0.0.0", port))
+        return True
+    except OSError:
+        return False
+    finally:
+        s.close()
+
+
+@app.route("/gdbserver", methods=["POST"])
+def gdbserver():
+    import random, time
+    try:
+        data = request.get_json(force=True) or {}
+        path = data.get("path")
+        if not isinstance(path, str) or not path or not _inside(path, QNATIVE_ROOTS) or not os.path.isfile(path):
+            return jsonify({"status": 1, "error": "No such program: " + os.path.basename(str(path))}), 200
+        try:
+            timeout = max(60, min(3600, int(data.get("timeout", 900))))
+        except (TypeError, ValueError):
+            timeout = 900
+        os.makedirs(GDB_DIR, exist_ok=True)
+        port = data.get("port")
+        if isinstance(port, int) and port in GDB_PORTS:
+            _stop_gdbserver(port)
+        else:
+            free = [p for p in GDB_PORTS if not os.path.exists(_pid_file(p)) and _port_free(p)]
+            if not free:
+                return jsonify({"status": 1, "error": "no free port for gdbserver"}), 200
+            port = random.choice(free)
+        work = os.path.join(GDB_DIR, str(port))
+        os.makedirs(work, exist_ok=True)
+        program = os.path.join(work, os.path.splitext(os.path.basename(path))[0])
+        cc = subprocess.run([QNATIVE_CC, "--debug", path, "-o", program], text=True, capture_output=True,
+                            timeout=120, cwd=os.path.dirname(path))
+        if cc.returncode != 0:
+            return jsonify({"status": 1, "error": os.path.basename(path) + " does not compile:\n" +
+                            (cc.stderr or cc.stdout)[-3000:]}), 200
+        log = open(os.path.join(work, "gdbserver.log"), "w")
+        proc = subprocess.Popen(["timeout", str(timeout), GDBSERVER, "--once", "0.0.0.0:%d" % port, program],
+                                stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                                cwd=os.path.dirname(path), start_new_session=True)
+        with open(_pid_file(port), "w") as f:
+            f.write(str(proc.pid))
+        for _ in range(50):                                  # until gdbserver listens
+            if proc.poll() is not None:
+                with open(os.path.join(work, "gdbserver.log")) as f:
+                    return jsonify({"status": 1, "error": "gdbserver ended: " + f.read()[-2000:]}), 200
+            with open(os.path.join(work, "gdbserver.log")) as f:     # a probe would take its one connection
+                if "Listening on port" in f.read():
+                    break
+            time.sleep(0.1)
+        logging.info(f"gdbserver for {path} on port {port}, {timeout} s")
+        return jsonify({"status": 0, "port": port}), 200
+    except FileNotFoundError as e:
+        return jsonify({"status": 1, "error": f"not installed on this server: {e.filename}"}), 200
+    except Exception as e:
+        logging.exception("An error occurred in /gdbserver")
+        return jsonify({"status": 1, "error": str(e)}), 200
+
+
+@app.route("/gdbserver/stop", methods=["POST"])
+def gdbserver_stop():
+    data = request.get_json(force=True) or {}
+    port = data.get("port")
+    if isinstance(port, int) and port in GDB_PORTS:
+        _stop_gdbserver(port)
+    return jsonify({"status": 0}), 200
+
 if __name__ == '__main__':
     app.run(port=5000)

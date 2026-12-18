@@ -66,18 +66,10 @@ void BaseQVM::setWSSession(WSSession* ws) {
 		this->frontend->setWSSession(ws);
 }
 
-int BaseQVM::prepareSource( const std::string& fileName,
-                            const std::string& sessionId,
-                            LaunchStatus& status,
-                            std::string& preparedSource) {
-    int ret = ERR_OK;
-    status.pythonFramework = eUnknownFramework;
-    status.codeType = eUnknown;
-
-    this->sourceCodeParsed = 0;
-    this->sourceCodePerLines.clear();
-    this->gateSourceLines.clear();
-
+// The program on this server: the file itself, or the uploaded copy in <source folder>/<session>
+// (by programRelative, else by name), or the demo file (ret = ERR_DEMOFILE). "" when none exists.
+std::string BaseQVM::findProgramFile(const std::string& fileName, const std::string& sessionId,
+    LaunchStatus& status, std::string& projectRoot, int& ret) {
     std::string file = fileName;
     std::string sourceFolder = cfg ? cfg->getSourceFolder() : SOURCE_FOLDER_DEFAULT;
 
@@ -89,7 +81,6 @@ int BaseQVM::prepareSource( const std::string& fileName,
 
     // Folder the program's project lives in: local imports and relative data paths
     // of Python programs are resolved from it (see PythonProcessor::setProgramLocation)
-    std::string projectRoot;
 
     if (!Utils::fileExists(file)) {
         // Uploaded project (desktop VS Code): <source folder>/<session>/<programRelative>
@@ -134,6 +125,27 @@ int BaseQVM::prepareSource( const std::string& fileName,
 
     if (!Utils::fileExists(file)) {
         LOGE("File '%s' still not found.", file.c_str());
+        return std::string();
+    }
+    return file;
+
+}
+
+int BaseQVM::prepareSource( const std::string& fileName,
+                            const std::string& sessionId,
+                            LaunchStatus& status,
+                            std::string& preparedSource) {
+    int ret = ERR_OK;
+    status.pythonFramework = eUnknownFramework;
+    status.codeType = eUnknown;
+
+    this->sourceCodeParsed = 0;
+    this->sourceCodePerLines.clear();
+    this->gateSourceLines.clear();
+
+    std::string projectRoot;
+    std::string file = findProgramFile(fileName, sessionId, status, projectRoot, ret);
+    if (file.empty()) {
         return ERR_NOFILE;
     }
 

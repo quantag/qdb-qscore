@@ -165,6 +165,7 @@
     <ClCompile Include="qvm\CudaQVM.cpp" />
     <ClCompile Include="qvm\QppQVM.cpp" />
     <ClCompile Include="RestClient.cpp" />
+    <ClCompile Include="GdbGateway.cpp" />
     <ClCompile Include="SessionStorage.cpp" />
     <ClCompile Include="Utils.cpp" />
     <ClCompile Include="WebFrontend.cpp" />
@@ -202,6 +203,7 @@
     <ClInclude Include="qvm\CudaQVM.h" />
     <ClInclude Include="qvm\QppQVM.h" />
     <ClInclude Include="RestClient.h" />
+    <ClInclude Include="GdbGateway.h" />
     <ClInclude Include="SessionStorage.h" />
     <ClInclude Include="TketProcessor.h" />
     <ClInclude Include="Typedefs.h" />

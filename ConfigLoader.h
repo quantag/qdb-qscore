@@ -29,6 +29,12 @@
 #define QNATIVE_EXEC_ENDPOINT_KEY   "qnative.exec.endpoint"
 #define QNATIVE_QASM_TOOL_KEY       "qnative.qasm.tool"
 #define QNATIVE_RUNS_KEY            "qnative.runs"
+// QSCore as a gdb server (GdbGateway): the public ports, the host name gdb connects to, how long a
+// session's port stays open, whether only the DAP session's address may connect
+#define GDB_PORTS_KEY               "gdb.ports"
+#define GDB_HOST_KEY                "gdb.host"
+#define GDB_TIMEOUT_KEY             "gdb.timeout"
+#define GDB_CHECK_IP_KEY            "gdb.check.ip"
 
 
 #define PYTHON_EXEC_ENDPOINT_KEY    "python.exec.endpoint"
@@ -146,6 +152,23 @@ public:
         std::string v = getOrDefault(QNATIVE_RUNS_KEY, "64");
         int n = atoi(v.c_str());
         return n > 0 ? n : 64;
+    }
+
+    std::string getGdbPorts() {
+        return getOrDefault(GDB_PORTS_KEY, "5560-5579");
+    }
+
+    std::string getGdbHost() {
+        return getOrDefault(GDB_HOST_KEY, "cloud.quantag-it.com");
+    }
+
+    int getGdbTimeout() {
+        int n = atoi(getOrDefault(GDB_TIMEOUT_KEY, "900").c_str());
+        return n > 0 ? n : 900;
+    }
+
+    bool getGdbCheckIp() {
+        return getOrDefault(GDB_CHECK_IP_KEY, "1") != "0";
     }
 
     std::string getPythonExecutorEndpoint() {

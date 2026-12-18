@@ -23,6 +23,7 @@
     #include <netdb.h>
     #include <netinet/in.h>
     #include <netinet/tcp.h>
+    #include <arpa/inet.h>
     #include <sys/select.h>
     #include <sys/socket.h>
     #include <unistd.h>
@@ -116,6 +117,9 @@ class dap::Socket::Shared : public dap::ReaderWriter {
   }
 
   Shared(SOCKET socket) : info(nullptr), s(socket) {}
+
+  std::string peer;  // the address of the other end of an accepted connection
+  std::string peerAddress() const override { return peer; }
   Shared(addrinfo* info, SOCKET socket) : info(info), s(socket) {}
 
   ~Shared() {
@@ -256,10 +260,19 @@ std::shared_ptr<ReaderWriter> Socket::accept() const {
             shared->lock([&](SOCKET socket, const addrinfo*) {
               if (socket != InvalidSocket && !errored(socket)) {
                 init();
-                auto accepted = ::accept(socket, 0, 0);
+                sockaddr_storage peer = {};
+                socklen_t peerLen = sizeof(peer);
+                auto accepted = ::accept(socket, reinterpret_cast<sockaddr*>(&peer), &peerLen);
                 if (accepted != InvalidSocket) {
                   out = std::make_shared<Shared>(accepted);
                   out->setOptions();
+                  char host[INET6_ADDRSTRLEN] = "";
+                  if (peer.ss_family == AF_INET) {
+                    inet_ntop(AF_INET, &reinterpret_cast<sockaddr_in*>(&peer)->sin_addr, host, sizeof(host));
+                  } else if (peer.ss_family == AF_INET6) {
+                    inet_ntop(AF_INET6, &reinterpret_cast<sockaddr_in6*>(&peer)->sin6_addr, host, sizeof(host));
+                  }
+                  out->peer = host;
                 }
               }
             });

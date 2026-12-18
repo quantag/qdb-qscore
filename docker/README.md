@@ -43,6 +43,18 @@ gate; QSCore then steps through it on qpp as for CUDA-Q C++. What the program pr
 the Debug Console. It needs QNative 1.20 or newer: the image build prints a warning with an older
 release (`docker compose build --build-arg QNATIVE_VERSION=v1.20.0 executor` to pin one).
 
+QSCore is also a gdb server for these programs, for any gdb or lldb: a launch with `"gdbServer": true`
+(the extension's command **Quantag Studio: Start gdb Server**) makes the executor build the program
+and start it under `gdbserver` (`POST /gdbserver`, ports 7100-7199 inside the executor), and QSCore
+passes the gdb remote protocol through one of its public ports 5560-5579 (`gdb.ports`, published in
+`docker-compose.yml`; open them in the firewall). The Debug Console shows
+`gdb -ex "target remote cloud.quantag-it.com:<port>"`. Only the address the VS Code session came
+from may connect (`gdb.check.ip`), the port closes when the session is stopped or after
+`gdb.timeout` seconds (900), and after gdb disconnects the program is started again for the next
+connection. The protocol has no login and no encryption of its own: the IP check and the short
+lifetime are its protection, and the program runs in the executor's sandbox (no internet,
+read-only file system).
+
 Nothing goes to the old server (cryspprod3) any more; older extension versions still use it.
 
 Moving another service later: add its container to `docker-compose.yml` and change the
