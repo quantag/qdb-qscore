@@ -32,6 +32,17 @@ read-only: the program runs from its file, with its local imports and data files
 circuit images and TKET HTML renders to `/var/dap/images` (dapp serves them to the extension),
 so it runs as uid 10001 like dapp.
 
+C programs with QNative circuits (`.c` with `#include "qarm.h"`, code type "C (QNative)") are
+built and run on the executor too, because the program runs: QSCore posts the path of the file in
+the upload session to `/qnative` (`qnative.exec.endpoint` in `qscore/QSCore.ini`), and the executor
+runs QNative's `qarm-debug --qasm` (installed from the Linux release of
+github.com/quantag/qnative-releases into `/opt/qnative` when the image is built, with gcc and gdb).
+It builds the program with `qarm-cc --debug`, runs it in gdb to its end and returns every circuit
+the program ran (at most `qnative.runs`, 64) as one OpenQASM 2 program with the C line of every
+gate; QSCore then steps through it on qpp as for CUDA-Q C++. What the program printed appears in
+the Debug Console. It needs QNative 1.20 or newer: the image build prints a warning with an older
+release (`docker compose build --build-arg QNATIVE_VERSION=v1.20.0 executor` to pin one).
+
 Nothing goes to the old server (cryspprod3) any more; older extension versions still use it.
 
 Moving another service later: add its container to `docker-compose.yml` and change the

@@ -289,9 +289,12 @@ std::string Utils::execute(const std::string& cmd) {
 
 
 CodeType Utils::detectCodeType(const std::string& sourceCode) {
-    // CUDA-Q C++ first: "printf" would otherwise match the Python check below
+    // C and C++ first: "printf" would otherwise match the Python check below
     if (containsCudaQCppKeywords(sourceCode)) {
         return CodeType::eCpp;
+    }
+    if (containsQNativeCKeywords(sourceCode)) {
+        return CodeType::eQNativeC;
     }
     if (containsPythonKeywords(sourceCode)) {
         return CodeType::ePython;
@@ -304,6 +307,12 @@ CodeType Utils::detectCodeType(const std::string& sourceCode) {
     }
 }
 
+
+// C with QNative circuits: includes qarm.h (or qarm_rt.h, qarm_lib.h)
+bool Utils::containsQNativeCKeywords(const std::string& sourceCode) {
+    static const std::regex re(R"(#\s*include\s*[<"](qarm|qarm_rt|qarm_lib)\.h[>"])");
+    return std::regex_search(sourceCode, re);
+}
 
 bool Utils::containsCudaQCppKeywords(const std::string& sourceCode) {
     static const std::regex cppRegex(R"((#\s*include\s*[<"]cudaq\.h[>"])|(__qpu__))");
@@ -679,6 +688,7 @@ std::string Utils::getCodeTypeName(CodeType type) {
         case ePython: return "Python";
         case eOpenQASM: return "OpenQASM";
         case eCpp: return "C++ (CUDA-Q)";
+        case eQNativeC: return "C (QNative)";
         case eUnknown: return "Unknown";
     }
     return "?";

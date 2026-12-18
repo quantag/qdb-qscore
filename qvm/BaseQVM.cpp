@@ -4,6 +4,7 @@
 #include "../Log.h"
 #include "../Utils.h"
 #include "../ConfigLoader.h"
+#include "../RestClient.h"
 
 #include "../processors/QiskitProcessor.h"
 #include "../processors/TketProcessor.h"
@@ -160,6 +161,12 @@ int BaseQVM::prepareSource( const std::string& fileName,
         int cppRet = translateCppSource(file, status, preparedSource);
         if (cppRet != ERR_OK) {
             return cppRet;
+        }
+    }
+    else if (status.codeType == CodeType::eQNativeC) {
+        int cRet = translateQNativeSource(file, status, preparedSource);
+        if (cRet != ERR_OK) {
+            return cRet;
         }
     }
     else {
@@ -366,7 +373,8 @@ void BaseQVM::generateCodeMapping(const std::string& preparedSource,
                 generateOpenQASMCodeMapping(preparedSource);
                 break;
             }
-        case CodeType::eCpp: {
+        case CodeType::eCpp:
+        case CodeType::eQNativeC: {
                 generateInstructionLineMapping();
                 break;
             }
@@ -461,27 +469,86 @@ int BaseQVM::translateCppSource(const std::string& file, LaunchStatus& status, s
         return ERR_PARSEERROR;
     }
 
+    return takeTranslation("C++ translator (" + tool + ")", res.output, status, preparedSource);
+}
+
+// The JSON of a translator to OpenQASM: {"status": 0, "qasm", "lines": [source line of every QASM line],
+// "kernel", and from QNative also "notes" and "output"} or {"status": 1, "error"}
+int BaseQVM::takeTranslation(const std::string& what, const std::string& output, LaunchStatus& status,
+    std::string& preparedSource) {
     nlohmann::json j;
     try {
-        j = nlohmann::json::parse(res.output);
+        j = nlohmann::json::parse(output);
     }
     catch (...) {
-        status.errorMessage = "C++ translator (" + tool + ") failed: " + res.output.substr(0, 500);
+        status.errorMessage = what + " failed: " + output.substr(0, 500);
         return ERR_PARSEERROR;
     }
-    if (j.value("status", 1) != 0) {
-        status.errorMessage = j.value("error", std::string("C++ translation failed"));
-        LOGE("C++ translation failed: %s", status.errorMessage.c_str());
+    if (!j.is_object() || j.value("status", 1) != 0) {
+        status.errorMessage = j.is_object() ? j.value("error", what + " failed") : what + " failed";
+        if (j.is_object() && j.contains("output") && j["output"].is_string()) {
+            status.programOutput = j["output"].get<std::string>();
+        }
+        LOGE("%s failed: %s", what.c_str(), status.errorMessage.c_str());
         return ERR_PARSEERROR;
     }
 
     preparedSource = j.value("qasm", std::string());
     std::vector<int> lines = j.value("lines", std::vector<int>());
+    if (j.contains("output") && j["output"].is_string()) {
+        status.programOutput = j["output"].get<std::string>();
+    }
+    if (j.contains("notes") && j["notes"].is_array()) {
+        for (const auto& n : j["notes"]) {
+            if (n.is_string()) status.notes.push_back(n.get<std::string>());
+        }
+    }
 
     setGateSourceLines(preparedSource, lines);
-    LOGI("CUDA-Q C++ kernel [%s]: %zu instructions",
+    LOGI("%s, kernel [%s]: %zu instructions", what.c_str(),
         j.value("kernel", std::string("?")).c_str(), gateSourceLines.size());
     return ERR_OK;
+}
+
+// C with QNative circuits: the program is built and run to collect the circuits it runs (qarm-debug --qasm of
+// QNative), so by default on the executor, the sandbox that runs Python programs: POST {"path", "runs"}.
+// qnative.qasm.tool runs it here instead (a development machine).
+int BaseQVM::translateQNativeSource(const std::string& file, LaunchStatus& status, std::string& preparedSource) {
+    std::string tool = cfg ? cfg->getQNativeQasmTool() : std::string();
+    int runs = cfg ? cfg->getQNativeRuns() : 64;
+    if (!tool.empty()) {
+        std::string cmd = tool + " --runs " + std::to_string(runs) + " " + shellQuote(file);
+        LOGI("QNative C source, running [%s]", cmd.c_str());
+        CommandResult res;
+        try {
+            res = Utils::exec2(cmd);
+        }
+        catch (const std::exception& e) {
+            status.errorMessage = std::string("Cannot run ") + tool + ": " + e.what();
+            return ERR_PARSEERROR;
+        }
+        return takeTranslation("QNative (" + tool + ")", res.output, status, preparedSource);
+    }
+
+    std::string endpoint = cfg ? cfg->getQNativeExecEndpoint() : std::string();
+    if (endpoint.empty()) {
+        status.errorMessage = "C programs with QNative circuits are not set up on this server "
+            "(qnative.exec.endpoint or qnative.qasm.tool in QSCore.ini)";
+        return ERR_PARSEERROR;
+    }
+    nlohmann::json req;
+    req["path"] = file;
+    req["runs"] = runs;
+    LOGI("QNative C source [%s], POST %s", file.c_str(), endpoint.c_str());
+    RestClient client(endpoint.c_str());
+    client.setTimeout(180);
+    std::string error;
+    std::string res = client.doPost(req.dump(), &error);
+    if (res.empty()) {
+        status.errorMessage = error.empty() ? "No answer from " + endpoint : error;
+        return ERR_PARSEERROR;
+    }
+    return takeTranslation("QNative", res, status, preparedSource);
 }
 
 // qasmLineSources has the source line of every line of qasm (0 for declarations);

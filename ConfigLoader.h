@@ -23,6 +23,12 @@
 #define PROJECTS_ROOT_KEY           "projects.root"
 #define CPP_QASM_TOOL_KEY           "cpp.qasm.tool"   // CUDA-Q C++ -> OpenQASM translator
 #define CPP_QASM_TOOL_DEFAULT       "cudaq-cpp-qasm"
+// C with QNative circuits -> OpenQASM 2.0 with source lines. The program is built and RUN, so by default the
+// request goes to the executor (POST {"path": ...} to qnative.exec.endpoint, the sandbox that runs Python);
+// qnative.qasm.tool, when set instead, runs "<tool> <file>" here (a development machine with QNative installed)
+#define QNATIVE_EXEC_ENDPOINT_KEY   "qnative.exec.endpoint"
+#define QNATIVE_QASM_TOOL_KEY       "qnative.qasm.tool"
+#define QNATIVE_RUNS_KEY            "qnative.runs"
 
 
 #define PYTHON_EXEC_ENDPOINT_KEY    "python.exec.endpoint"
@@ -121,6 +127,25 @@ public:
     // Program that translates a CUDA-Q C++ file to OpenQASM 2.0 (JSON on stdout)
     std::string getCppQasmTool() {
         return getOrDefault(CPP_QASM_TOOL_KEY, CPP_QASM_TOOL_DEFAULT);
+    }
+
+    // QNative C: the executor's endpoint (default: python.exec.endpoint with /dec replaced by /qnative)
+    std::string getQNativeExecEndpoint() {
+        std::string e = getOrDefault(QNATIVE_EXEC_ENDPOINT_KEY, "");
+        if (!e.empty()) return e;
+        e = getPythonExecutorEndpoint();
+        size_t p = e.rfind("/dec");
+        return p != std::string::npos && p + 4 == e.size() ? e.substr(0, p) + "/qnative" : std::string();
+    }
+
+    std::string getQNativeQasmTool() {
+        return getOrDefault(QNATIVE_QASM_TOOL_KEY, "");
+    }
+
+    int getQNativeRuns() {
+        std::string v = getOrDefault(QNATIVE_RUNS_KEY, "64");
+        int n = atoi(v.c_str());
+        return n > 0 ? n : 64;
     }
 
     std::string getPythonExecutorEndpoint() {

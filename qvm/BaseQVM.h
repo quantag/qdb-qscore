@@ -57,6 +57,9 @@ protected:
 	// appends those lines to the QASM as a comment (QASM_LINES_MARKER).
 	std::vector<int> gateSourceLines;
 	int translateCppSource(const std::string& file, LaunchStatus& status, std::string& preparedSource);
+	int translateQNativeSource(const std::string& file, LaunchStatus& status, std::string& preparedSource);
+	int takeTranslation(const std::string& what, const std::string& output, LaunchStatus& status,
+		std::string& preparedSource);
 	void setGateSourceLines(const std::string& qasm, const std::vector<int>& qasmLineSources);
 	bool takePythonSourceLines(std::string& preparedSource);
 	void generateInstructionLineMapping();

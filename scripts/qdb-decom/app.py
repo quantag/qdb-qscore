@@ -164,5 +164,54 @@ def dec2():
         logging.error(f"An error occurred: {str(e)}")
         return jsonify({'status':2,'err': str(e)})
 
+
+# ---------------------------------------------------------------------------------------------
+# C programs with QNative circuits (QSCore, code type "C (QNative)"): the program is built with
+# QNative's qarm-cc and run in gdb to its end; every circuit it runs comes back as one OpenQASM 2.0
+# program with the C line of every statement (qarm-debug --qasm). QSCore sends the path of the
+# file in the upload session; the answer is qarm-debug's JSON as it is:
+#   {"status": 0, "qasm", "lines", "runs", "notes", "output"} or {"status": 1, "error"}
+QNATIVE_DEBUG = os.environ.get("QNATIVE_DEBUG", "qarm-debug")
+QNATIVE_ROOTS = [r for r in os.environ.get("QNATIVE_SOURCE_ROOTS", "/var/dap").split(":") if r]
+
+
+def _inside(path, roots):
+    real = os.path.realpath(path)
+    return any(real == os.path.realpath(r) or real.startswith(os.path.realpath(r) + os.sep) for r in roots)
+
+
+@app.route("/qnative", methods=["POST"])
+def qnative():
+    try:
+        data = request.get_json(force=True) or {}
+        path = data.get("path")
+        if not isinstance(path, str) or not path:
+            return jsonify({"status": 1, "error": "Missing 'path' field"}), 200
+        if not _inside(path, QNATIVE_ROOTS) or not os.path.isfile(path):
+            return jsonify({"status": 1, "error": "No such program: " + os.path.basename(path)}), 200
+        try:
+            runs = max(1, min(256, int(data.get("runs", 64))))
+        except (TypeError, ValueError):
+            runs = 64
+        logging.info(f"QNative C program {path}, {runs} runs")
+        env = dict(os.environ, QARM_QASM_TIMEOUT=str(max(10, EXEC_TIMEOUT - 10)), TMPDIR="/tmp")
+        proc = subprocess.run(
+            [QNATIVE_DEBUG, "--qasm", "--runs", str(runs), path],
+            text=True, capture_output=True, timeout=EXEC_TIMEOUT, env=env, cwd=os.path.dirname(path) or "/tmp",
+        )
+        out = proc.stdout.strip()
+        if not out.startswith("{"):
+            err = (proc.stderr or proc.stdout).strip()[-2000:] or f"{QNATIVE_DEBUG} exited with code {proc.returncode}"
+            logging.error(err)
+            return jsonify({"status": 1, "error": err}), 200
+        return app.response_class(out, status=200, mimetype="application/json")
+    except subprocess.TimeoutExpired:
+        return jsonify({"status": 1, "error": f"the program did not end within {EXEC_TIMEOUT} s"}), 200
+    except FileNotFoundError:
+        return jsonify({"status": 1, "error": f"QNative is not installed on this server ({QNATIVE_DEBUG})"}), 200
+    except Exception as e:
+        logging.exception("An error occurred in /qnative")
+        return jsonify({"status": 1, "error": str(e)}), 200
+
 if __name__ == '__main__':
     app.run(port=5000)

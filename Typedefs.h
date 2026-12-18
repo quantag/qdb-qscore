@@ -9,6 +9,7 @@
 
 #include <string>
 #include <functional>
+#include <vector>
 
 
 
@@ -60,7 +61,8 @@ enum CodeType {
 	ePython,
 	eOpenQASM,
 	eCpp,
-	eUnknown
+	eUnknown,
+	eQNativeC	// C with QNative circuits (qarm.h): built and run on the executor, circuits as OpenQASM
 };
 
 struct CommandResult {
@@ -108,4 +110,8 @@ struct LaunchStatus {
 
 	CodeType codeType;
 	CodeFramework pythonFramework;
+
+	// QNative C: what the program printed while its circuits were collected, and remarks on them
+	std::string programOutput;
+	std::vector<std::string> notes;
 };
