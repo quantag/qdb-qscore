@@ -847,6 +847,13 @@ int main(int argc, char *argv[]) {
             if (ret == ERR_OK || ret == ERR_DEMOFILE) {
                 session->sendOutputMessage("Program prepared in " + LaunchProgress::seconds(prepareSeconds));
             }
+            // QNative C: the program ran to collect its circuits; what it printed, and remarks on the circuits
+            if (!status.programOutput.empty()) {
+                session->sendOutputMessage("Program output:\n" + status.programOutput);
+            }
+            for (const std::string& note : status.notes) {
+                session->sendOutputMessage("Note: " + note);
+            }
 
             std::string msg;
             switch (ret) {
@@ -974,4 +981,4 @@ int main(int argc, char *argv[]) {
     LOGI("Starting WS Server on [%s:%d]", wsHost.c_str(), WS_SERVER_PORT);
     wsock.start(wsHost.c_str(), WS_SERVER_PORT);
     return 0;
-}
+}

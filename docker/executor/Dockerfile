@@ -1,4 +1,4 @@
-# Python executor of QSCore for desktop sessions (scripts/qdb-decom/app.py, the same executor
+# Python executor of QSCore for desktop sessions, and the builder of C programs with QNative circuits (scripts/qdb-decom/app.py, the same executor
 # as in Coder workspaces): QSCore sends the wrapped Python program (Qiskit, Tket or CUDA-Q
 # debug bridge), the executor saves it to a file and runs it with the python of /opt/venv
 # (QDB_DECOM_DEFAULT_ENV), with a timeout. Packages: scripts/qdb-decom/reqs-desktop.txt, the
@@ -15,6 +15,23 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     QDB_DECOM_DEFAULT_ENV=/opt/venv QDB_DECOM_TIMEOUT=170
 COPY scripts/qdb-decom/reqs-desktop.txt /opt/reqs-desktop.txt
 RUN python -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r /opt/reqs-desktop.txt
+
+# QNative (C programs with QNative circuits, POST /qnative): the Linux release from
+# github.com/quantag/qnative-releases in /opt/qnative, gcc to build the program and gdb to run it
+# (qarm-debug --qasm needs QNative 1.20 or newer). QNATIVE_VERSION: a tag (v1.20.0) or "latest".
+ARG QNATIVE_VERSION=latest
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev gdb curl ca-certificates \
+ && rm -rf /var/lib/apt/lists/* \
+ && case "$(uname -m)" in aarch64|arm64) arch=aarch64 ;; *) arch=x86_64 ;; esac \
+ && if [ "$QNATIVE_VERSION" = latest ]; then \
+      url=https://github.com/quantag/qnative-releases/releases/latest/download/qarm-linux-$arch.tar.gz; \
+    else \
+      url=https://github.com/quantag/qnative-releases/releases/download/$QNATIVE_VERSION/qarm-$QNATIVE_VERSION-linux-$arch.tar.gz; \
+    fi \
+ && mkdir -p /opt/qnative && curl -fsSL --retry 3 "$url" | tar xz -C /opt/qnative --strip-components=1 \
+ && ln -s /opt/qnative/bin/qarm-cc /opt/qnative/bin/qarm-debug /opt/qnative/bin/qarm-run /usr/local/bin/ \
+ && (qarm-debug --help | grep -q -- --qasm \
+     || echo "WARNING: QNative $QNATIVE_VERSION has no qarm-debug --qasm (1.20 or newer): C programs will not debug")
 
 COPY scripts/qdb-decom/app.py /app/app.py
 
